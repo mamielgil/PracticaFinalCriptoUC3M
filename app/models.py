@@ -10,16 +10,24 @@ class Usuario(UserMixin, db.Model):
     password_hash: so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
     password_salt:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(16))
 
+    firma_publica:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(256))
+
     def __repr__(self):
         return '<Usuario {}>'.format(self.username)
-
-class Contacto(db.Model):
-    user_id_who_added:so.Mapped[int] = so.mapped_column(sa.Integer,sa.ForeignKey("usuario.id",ondelete="CASCADE"),primary_key=True)
-    user_id_was_added:so.Mapped[int]= so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id", ondelete="CASCADE"), primary_key= True)
-    
-    # Habrá que tener en cuenta que se usarán PKIs para enviar los mensajes
 
 @login.user_loader
 def load_user(id):
     # Función que recupera el usuario a partir de la cookie generada por Flask-Login
     return db.session.get(Usuario, int(id))
+
+class Contacto(db.Model):
+    id:so.Mapped[int]= so.mapped_column(primary_key=True)
+    user_id_who_added:so.Mapped[int] = so.mapped_column(sa.Integer,sa.ForeignKey("usuario.id",ondelete="CASCADE"),nullable=False)
+    user_id_was_added:so.Mapped[int]= so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id", ondelete="CASCADE"), nullable=False)
+
+class Mensaje(db.Model):
+    id:so.Mapped[int] = so.mapped_column(primary_key=True)
+    id_user_origen:so.Mapped[int] = so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id",ondelete="CASCADE"),primary_key=True)
+    id_user_destino:so.Mapped[int] = so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id",ondelete="CASCADE"),primary_key=True)
+    # Se almacena mensaje cifrado por clave común entre usuario destino y usuario origen
+    mensaje:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)

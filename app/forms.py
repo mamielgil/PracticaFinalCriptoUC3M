@@ -29,5 +29,5 @@ class ElegirContactoForm(FlaskForm):
     submit = SubmitField("Abrir chat con contacto seleccionado")
 
 class EnviarMensajeForm(FlaskForm):
-    mensaje_enviar = StringField("", validators=[DataRequired, Length(max=1000)])
+    mensaje_enviar = StringField("", validators=[DataRequired(), Length(max=1000)])
     submit = SubmitField("Enviar")

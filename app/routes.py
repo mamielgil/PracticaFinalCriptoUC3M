@@ -37,7 +37,7 @@ def login():
             login_user(user)   
             next_page = request.args.get('next')
             if not next_page or urlsplit(next_page).netloc != '':
-                next_page = url_for('mensajes')              
+                next_page = url_for('mensajes',login_ok=mensaje)              
             return redirect(next_page)
         flash(mensaje, "error")
     return render_template('login.html', title='Iniciar sesión', form=form)
@@ -65,16 +65,17 @@ def contactos():
 
 @app.route('/mensajes', methods=['GET','POST'])
 @login_required
-def mensajes():
-
+def mensajes(login_ok=""):
+    if login_ok:
+        flash(login_ok, "success")
     contactos = gestionar_contactos.recuperar_contactos(current_user)
     form = ElegirContactoForm()
     form.usuario_hablar.choices = [(c, c) for c in contactos]
     if form.validate_on_submit():
-        return redirect(url_for('chat', username= form.usuario_hablar.data))
+        return redirect(url_for('chat', usuario_destino= form.usuario_hablar.data))
     return render_template('mensajes.html', title="Abrir chat", form=form, contactos=contactos)
 
-@app.route('/chat/<username>', methods=['GET', 'POST'])
+@app.route('/chat/<usuario_destino>', methods=['GET', 'POST'])
 @login_required
 def chat(usuario_destino):
     form = EnviarMensajeForm()

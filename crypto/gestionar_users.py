@@ -7,7 +7,9 @@ import os
 from cryptography.exceptions import InvalidKey
 from crypto.validators import validar_password, MAX_PASSWORD
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives import hashes, serialization
+from pathlib import Path
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
@@ -21,17 +23,41 @@ def calcular_PBKDF(salt):
     )
     return kdf
 
+def generar_firmas(username):
+    clave_privada = ec.generate_private_key(ec.SECP256R1())
+    # Asumimos que el usuario la va a guardar en su directorio de forma segura
+    user_dir = Path("./client_data") / str(username)
+    user_dir.mkdir(parents=True, exist_ok=True)
+    pem_bytes = clave_privada.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8, # Usamos este estándar para almacenar la clave en un archivo en dicho directorio
+        encryption_algorithm=serialization.NoEncryption()
+    )
+    # Obtenemos el directorio y guardamos la privada en dicho archivo
+    key_file = user_dir / "private_key.pem"
+    key_file.write_bytes(pem_bytes)
+
+    # Ahora obtenemos la pública y la pasamos para que se realice la inserción de la misma
+    publica = clave_privada.public_key()
+    pub_bytes = publica.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    return pub_bytes
+
 
 def crear_usuario(usuario,password):
     salt = os.urandom(16)
     kdf = calcular_PBKDF(salt)
     password_hash = kdf.derive(password.encode("utf-8"))
 
+    pub_bytes = generar_firmas(usuario)
     # Una vez que tenemos el salt y el hash de la clave, podemos crear el nuevo usuario en la bbdd
     nuevo_user = Usuario(
         username=usuario,
         password_hash=password_hash, 
         password_salt=salt,
+        firma_publica = pub_bytes
         )
     try:
         db.session.add(nuevo_user)
@@ -39,7 +65,7 @@ def crear_usuario(usuario,password):
     except IntegrityError:
         db.session.rollback()
         return (False, "Ese nombre de usuario ya existe")
-    return (True, "Usuario creado!")
+    return (True, "Usuario creado! SE HA USADO PBKDF2HMAC CON HASH3_256 PARA GUARDAR RESUMEN DEL PWD")
 
 def comprobar_usuario(query_user, password):
     salt = query_user.password_salt
