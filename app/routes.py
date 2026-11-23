@@ -1,0 +1,65 @@
+from urllib.parse import urlsplit
+from flask import render_template, flash, redirect, url_for, request
+from flask_login import current_user, login_user, logout_user, login_required
+from app import app
+from app.forms import RegisterForm, LoginForm, ContactosForm
+from crypto import gestionar_users, gestionar_contactos
+
+@app.route('/')
+@app.route('/index')
+def index():
+    return render_template('index.html',title='Home')
+
+@app.route('/register', methods= ['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('mensajes'))
+    
+    form = RegisterForm()
+    
+    if form.validate_on_submit():
+        ok, mensaje = gestionar_users.gestionar_registro(form.username.data, form.password.data)
+        if ok:
+            flash(mensaje.format(
+                form.username.data), "success")
+            return redirect(url_for('login'))
+        flash(mensaje, "error")
+    return render_template('login.html', title='Registrar cuenta', form=form)
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    form = LoginForm()
+    if form.validate_on_submit():
+        ok, mensaje, user = gestionar_users.gestionar_login(form.username.data, form.password.data)
+        if ok:
+            login_user(user)   
+            next_page = request.args.get('next')
+            if not next_page or urlsplit(next_page).netloc != '':
+                next_page = url_for('mensajes')              
+            return redirect(next_page)
+        flash(mensaje, "error")
+    return render_template('login.html', title='Iniciar sesión', form=form)
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('index'))
+
+@app.route('/contactos', methods=['GET', 'POST'])
+@login_required
+def contactos():
+    form = ContactosForm()
+    if form.validate_on_submit():
+        ok, mensaje = gestionar_contactos.add_contacto(current_user,form.usuario_add.data)
+        if not ok:
+            # Se ha añadido el contacto
+            flash(mensaje, "error")
+    return render_template('contactos.html',form=form)
+
+@app.route('/mensajes', methods=['GET','POST'])
+@login_required
+def mensajes():
+    return render_template('mensajes.html')

@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+    <head>
+        {% if title %}
+        <title>{{title}} - UC3M Messenger</title>
+        {% else %}
+        <title> UC3M Messenger</title>
+        {% endif %}
+    </head>
+
+    <body>
+        <div>UC3M Messenger 
+            <a href="{{ url_for('index')}}"> Home</a>
+            {% if current_user.is_anonymous %}
+            <a href= "{{ url_for('register')}}">Registro</a>
+            <a href="{{ url_for('login')}}">Login</a>
+            {% else %}
+            <a href="{{url_for('contactos')}}">Contactos</a>
+            <a href="{{ url_for('mensajes')}}">Mensajes</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+            {% endif %}
+        </div>
+        <hr>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="mensajes">
+                {% for categoria, mensaje in messages %}
+                    <li class="{{ categoria }}">{{ mensaje }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+            {% endwith %}
+        <!-- Block content indica donde se insertan las templates que hereden de esta -->
+        {% block content %}{% endblock %}
+    </body>
+</html>
