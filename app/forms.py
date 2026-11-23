@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SubmitField
-from wtforms.validators import DataRequired, Length, ValidationError
+from wtforms import StringField, PasswordField, SubmitField, RadioField
+from wtforms.validators import DataRequired, Length, ValidationError, InputRequired
 from crypto.validators import validar_password, MAX_PASSWORD
 
 PARTIDOS = ["PP", "PSOE", "VOX", "Frente Amplio", "ERC", "Junts", "Podemos", "Voto en blanco"]
@@ -21,5 +21,13 @@ class LoginForm(FlaskForm):
     submit = SubmitField('Iniciar sesión')
 
 class ContactosForm(FlaskForm):
-    usuario_add = StringField('Usuario: ', validators=[DataRequired(), Length(max=32)])
+    usuario_add = StringField('Usuario a añadir: ', validators=[DataRequired(), Length(max=32)])
     submit = SubmitField('Añadir usuario')
+
+class ElegirContactoForm(FlaskForm):
+    usuario_hablar = RadioField("Contacto", choices=[],validators=[InputRequired()])
+    submit = SubmitField("Abrir chat con contacto seleccionado")
+
+class EnviarMensajeForm(FlaskForm):
+    mensaje_enviar = StringField("", validators=[DataRequired, Length(max=1000)])
+    submit = SubmitField("Enviar")

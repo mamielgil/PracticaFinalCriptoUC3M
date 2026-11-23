@@ -2,8 +2,8 @@ from urllib.parse import urlsplit
 from flask import render_template, flash, redirect, url_for, request
 from flask_login import current_user, login_user, logout_user, login_required
 from app import app
-from app.forms import RegisterForm, LoginForm, ContactosForm
-from crypto import gestionar_users, gestionar_contactos
+from app.forms import RegisterForm, LoginForm, ContactosForm, ElegirContactoForm, EnviarMensajeForm
+from crypto import gestionar_users, gestionar_contactos, gestionar_mensajes
 
 @app.route('/')
 @app.route('/index')
@@ -54,12 +54,30 @@ def contactos():
     form = ContactosForm()
     if form.validate_on_submit():
         ok, mensaje = gestionar_contactos.add_contacto(current_user,form.usuario_add.data)
-        
+
         # Se ha añadido el contacto
-        flash(mensaje, "error")
+        if not ok:
+            flash(mensaje, "error")
+        else: 
+            flash(mensaje, "success")
+        redirect(url_for('contactos'))
     return render_template('contactos.html',title = "Añadir contactos", form=form)
 
 @app.route('/mensajes', methods=['GET','POST'])
 @login_required
 def mensajes():
-    return render_template('mensajes.html')
+
+    contactos = gestionar_contactos.recuperar_contactos(current_user)
+    form = ElegirContactoForm()
+    form.usuario_hablar.choices = [(c, c) for c in contactos]
+    if form.validate_on_submit():
+        return redirect(url_for('chat', username= form.usuario_hablar.data))
+    return render_template('mensajes.html', title="Abrir chat", form=form, contactos=contactos)
+
+@app.route('/chat/<username>', methods=['GET', 'POST'])
+@login_required
+def chat(usuario_destino):
+    form = EnviarMensajeForm()
+    chats = gestionar_mensajes.recibir_mensajes(current_user,usuario_destino)
+    # En este caso primero tenemos que cargar todos los chats del usuario destino y preparar el form para permitir enviar mas mensajes
+    return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats)

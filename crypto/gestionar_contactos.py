@@ -34,3 +34,10 @@ def add_contacto(usuario_actual, usuario_add):
         return( False, "Ya tienes a este usuario como contacto")
 
     return (True, "Usuario añadido")
+
+def recuperar_contactos(usuario_actual):
+
+    # Buscamos en la tabla contacto todos los contactos que hayamos añadido nosotros y unimos con la tabla usuarios para obtener los usernames de estos contactos añadidos
+    query = (sa.select(Usuario.username).join(Contacto, Contacto.user_id_was_added == Usuario.id).where(Contacto.user_id_who_added== usuario_actual.id).order_by(Usuario.username))
+    resultado = db.session.scalars(query).all()
+    return resultado
