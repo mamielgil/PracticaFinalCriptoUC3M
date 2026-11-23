@@ -34,7 +34,7 @@ def generar_firmas(username):
         encryption_algorithm=serialization.NoEncryption()
     )
     # Obtenemos el directorio y guardamos la privada en dicho archivo
-    key_file = user_dir / "private_key.pem"
+    key_file = user_dir / "sign_private_key.pem"
     key_file.write_bytes(pem_bytes)
 
     # Ahora obtenemos la pública y la pasamos para que se realice la inserción de la misma
@@ -43,21 +43,47 @@ def generar_firmas(username):
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo
     )
-    return pub_bytes
+    
+    return pub_bytes,clave_privada
 
+def generar_claves_dh(username, firma_privada):
+    clave_privada = ec.generate_private_key(ec.SECP256R1())
+    # Asumimos que el usuario la va a guardar en su directorio de forma segura
+    user_dir = Path("./client_data") / str(username)
+    user_dir.mkdir(parents=True, exist_ok=True)
+    pem_bytes = clave_privada.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8, # Usamos este estándar para almacenar la clave en un archivo en dicho directorio
+        encryption_algorithm=serialization.NoEncryption()
+    )
+    # Obtenemos el directorio y guardamos la privada en dicho archivo
+    key_file = user_dir / "dh_private_key.pem"
+    key_file.write_bytes(pem_bytes)
+
+    # Ahora obtenemos la pública y la pasamos para que se realice la inserción de la misma
+    publica = clave_privada.public_key()
+    pub_bytes = publica.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    firma_pub = firma_privada.sign(pub_bytes, ec.ECDSA(hashes.SHA256()))
+    return pub_bytes, firma_pub
 
 def crear_usuario(usuario,password):
     salt = os.urandom(16)
     kdf = calcular_PBKDF(salt)
     password_hash = kdf.derive(password.encode("utf-8"))
 
-    pub_bytes = generar_firmas(usuario)
+    sign_pub_bytes, firma_privada = generar_firmas(usuario)
+    dh_pub_bytes, dh_firma_pub = generar_claves_dh(usuario, firma_privada)
     # Una vez que tenemos el salt y el hash de la clave, podemos crear el nuevo usuario en la bbdd
     nuevo_user = Usuario(
         username=usuario,
         password_hash=password_hash, 
         password_salt=salt,
-        firma_publica = pub_bytes
+        firma_publica = sign_pub_bytes,
+        dh_publica= dh_pub_bytes,
+        dh_firma = dh_firma_pub
         )
     try:
         db.session.add(nuevo_user)

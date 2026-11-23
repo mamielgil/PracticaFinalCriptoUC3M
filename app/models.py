@@ -12,6 +12,11 @@ class Usuario(UserMixin, db.Model):
 
     firma_publica:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(256))
 
+    # Se van a crear un par de claves para hacer diffie Hellman con el destinatario y así obtener un secreto compartido para cifrar todos los mensajes entre ellos
+    dh_publica:so.Mapped[bytes]= so.mapped_column(sa.LargeBinary(256))
+    # Esta columna guarda la dh_publica firmada por la privada del user para que cualquier persona pueda comprobar que la dh_publica coincide con la de la firma
+    dh_firma:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(256))
+
     def __repr__(self):
         return '<Usuario {}>'.format(self.username)
 
