@@ -1,8 +1,8 @@
 """empty message
 
-Revision ID: e6d27f7e4e42
+Revision ID: b2ff0e2ecf9c
 Revises: 
-Create Date: 2026-11-23 23:12:39.044481
+Create Date: 2026-11-24 00:17:52.210285
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'e6d27f7e4e42'
+revision = 'b2ff0e2ecf9c'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -24,6 +24,8 @@ def upgrade():
     sa.Column('password_hash', sa.LargeBinary(), nullable=False),
     sa.Column('password_salt', sa.LargeBinary(length=16), nullable=False),
     sa.Column('firma_publica', sa.LargeBinary(length=256), nullable=False),
+    sa.Column('dh_publica', sa.LargeBinary(length=256), nullable=False),
+    sa.Column('dh_firma', sa.LargeBinary(length=256), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('usuario', schema=None) as batch_op:
@@ -44,7 +46,7 @@ def upgrade():
     sa.Column('mensaje', sa.LargeBinary(), nullable=False),
     sa.ForeignKeyConstraint(['id_user_destino'], ['usuario.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['id_user_origen'], ['usuario.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id', 'id_user_origen', 'id_user_destino')
+    sa.PrimaryKeyConstraint('id')
     )
     # ### end Alembic commands ###
 
