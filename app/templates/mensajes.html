@@ -2,5 +2,12 @@
 
 {% block content %}
     <h1>¡Bienvenido, a UC3M Messenger!</h1>
+    <ul>
+    {% for c in contactos %}
+        <li>{{ c }}</li>
+    {% else %}
+        <li>Todavía no tienes contactos</li>
+    {% endfor %}
+    </ul>
 {% endblock %}
     

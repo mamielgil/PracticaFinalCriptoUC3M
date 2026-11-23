@@ -54,10 +54,10 @@ def contactos():
     form = ContactosForm()
     if form.validate_on_submit():
         ok, mensaje = gestionar_contactos.add_contacto(current_user,form.usuario_add.data)
-        if not ok:
-            # Se ha añadido el contacto
-            flash(mensaje, "error")
-    return render_template('contactos.html',form=form)
+        
+        # Se ha añadido el contacto
+        flash(mensaje, "error")
+    return render_template('contactos.html',title = "Añadir contactos", form=form)
 
 @app.route('/mensajes', methods=['GET','POST'])
 @login_required

@@ -55,8 +55,8 @@ def gestionar_registro(usuario, password):
 
     usuario = usuario.strip()
 
-    if not (3 <= len(usuario) <= 64):
-        return (False, "El nombre de usuario debe tener entre 3 y 64 caracteres")
+    if not (3 <= len(usuario) <= 32):
+        return (False, "El nombre de usuario debe tener entre 3 y 32 caracteres")
     
     ok, errores = validar_password(password)
     if not ok:

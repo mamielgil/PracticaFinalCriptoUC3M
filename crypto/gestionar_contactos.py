@@ -1,27 +1,36 @@
 '''Este módulo se encarga de permitir el hecho de añadir contactos y borrarlos'''
 from app import db
 import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
 from app.models import Usuario, Contacto
 
 def add_contacto(usuario_actual, usuario_add):
     ''' Esta función permite añadir un usuario a la tabla Contactos'''
 
+    nombre = usuario_add.strip()
+    if not (3 <= len(nombre) <= 64):
+        return (False, "Nombre de usuario no válido")
+
     # Primero hay que comprobar que el usuario no se intente añadir a sí mismo
-    if usuario_actual == usuario_add:
-        return (-1, "No te puedes añadir a ti mismo")
+    if nombre == usuario_actual.username:
+        return (False, "No te puedes añadir a ti mismo")
 
     # Segundo hay que comprobar que el usuario a añadir exista
-    query = sa.select(Usuario).where(Usuario.username==usuario_add)
+    query = sa.select(Usuario).where(Usuario.username==nombre)
     resultado = db.session.scalar(query)
     if not resultado:
-        return (-1, "El usuario a añadir no existe")
+        return (False, "El usuario a añadir no existe")
     # Si existe el usuario procedemos a añadirlo
     nuevo_contacto = Contacto(
-        user_id_who_added= usuario_actual,
-        user_id_was_added = usuario_add
+        user_id_who_added= usuario_actual.id,
+        user_id_was_added = resultado.id
     )
-    # Añadimos el usuario y guardamos los cambios
     db.session.add(nuevo_contacto)
-    db.session.commit()
+    try:
+        # Añadimos el usuario y guardamos los cambios
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return( False, "Ya tienes a este usuario como contacto")
 
-    return (0, "Usuario añadido")
+    return (True, "Usuario añadido")

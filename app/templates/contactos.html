@@ -1,13 +1,22 @@
 {% extends "base.html" %}
-
 {% block content %}
-    <h1>¡Bienvenido, a UC3M Messenger!</h1>
-    <form action="" method="post" novalidate>
+<h1>Contactos</h1>
+<ul>
+{% for c in contactos %}
+    <li>{{ c }}</li>
+{% else %}
+    <li>Todavía no tienes contactos</li>
+{% endfor %}
+</ul>
+<form action="" method="post" novalidate>
         {{ form.hidden_tag() }}
-        
-        <p>{{ form.usuario_add.label}}</p>
-        <p>{{ form.usuario_add(size=64)}}</p>
+        <p>
+            {{ form.usuario_add.label }}<br>
+            {{ form.usuario_add(size=32) }} <br>
+            {% for error in form.usuario_add.errors %}
+            <span style="color: red;">[{{ error }}]</span>
+            {% endfor %}
+        </p>
         <p> {{form.submit()}}</p>
     </form>
 {% endblock %}
-    
