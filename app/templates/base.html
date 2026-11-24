@@ -15,8 +15,8 @@
             <a href= "{{ url_for('register')}}">Registro</a>
             <a href="{{ url_for('login')}}">Login</a>
             {% else %}
-            <a href="{{url_for('contactos')}}">Contactos</a>
-            <a href="{{ url_for('mensajes')}}">Mensajes</a>
+            <a href="{{url_for('elegir_contacto')}}">Elegir contacto</a>
+            <a href="{{ url_for('adicion_contacto')}}">Añadir contacto</a>
             <a href="{{ url_for('logout') }}">Logout</a>
             {% endif %}
         </div>

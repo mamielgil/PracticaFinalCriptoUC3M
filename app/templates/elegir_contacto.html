@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1>Mensajes</h1>
+    <h1>Lista de contactos</h1>
     {% if contactos %}
     <form method="post" novalidate>
         {{ form.hidden_tag() }}
@@ -14,6 +14,6 @@
         <p>{{ form.submit() }}</p>
     </form>
     {% else %}
-        <p>Todavía no tienes contactos. <a href="{{ url_for('contactos') }}">Añade alguno</a></p>
+        <p>Todavía no tienes contactos. <a href="{{ url_for('adicion_contacto') }}">Añade alguno</a></p>
     {% endif %}
 {% endblock %}

@@ -13,7 +13,7 @@ def index():
 @app.route('/register', methods= ['GET', 'POST'])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for('mensajes'))
+        return redirect(url_for('elegir_contacto'))
     
     form = RegisterForm()
     
@@ -37,7 +37,7 @@ def login():
             login_user(user)   
             next_page = request.args.get('next')
             if not next_page or urlsplit(next_page).netloc != '':
-                next_page = url_for('mensajes',login_ok=mensaje)              
+                next_page = url_for('elegir_contacto',login_ok=mensaje)              
             return redirect(next_page)
         flash(mensaje, "error")
     return render_template('login.html', title='Iniciar sesión', form=form)
@@ -48,9 +48,9 @@ def logout():
     logout_user()
     return redirect(url_for('index'))
 
-@app.route('/contactos', methods=['GET', 'POST'])
+@app.route('/adicion_contacto', methods=['GET', 'POST'])
 @login_required
-def contactos():
+def adicion_contacto():
     form = ContactosForm()
     if form.validate_on_submit():
         ok, mensaje = gestionar_contactos.add_contacto(current_user,form.usuario_add.data)
@@ -60,12 +60,12 @@ def contactos():
             flash(mensaje, "error")
         else: 
             flash(mensaje, "success")
-        redirect(url_for('contactos'))
-    return render_template('contactos.html',title = "Añadir contactos", form=form)
+        redirect(url_for('adicion_contacto'))
+    return render_template('adicion_contacto.html',title = "Añadir contactos", form=form)
 
-@app.route('/mensajes', methods=['GET','POST'])
+@app.route('/elegir_contacto', methods=['GET','POST'])
 @login_required
-def mensajes(login_ok=""):
+def elegir_contacto(login_ok=""):
     if login_ok:
         flash(login_ok, "success")
     contactos = gestionar_contactos.recuperar_contactos(current_user)
@@ -73,7 +73,7 @@ def mensajes(login_ok=""):
     form.usuario_hablar.choices = [(c, c) for c in contactos]
     if form.validate_on_submit():
         return redirect(url_for('chat', usuario_destino= form.usuario_hablar.data))
-    return render_template('mensajes.html', title="Abrir chat", form=form, contactos=contactos)
+    return render_template('elegir_contacto.html', title="Abrir chat", form=form, contactos=contactos)
 
 @app.route('/chat/<usuario_destino>', methods=['GET', 'POST'])
 @login_required
@@ -84,9 +84,10 @@ def chat(usuario_destino):
         flash(mensaje,"success")
         # Si no se consiguieron recibir los mensajes asumimos que no se pudieron enviar
         if form.validate_on_submit():
-            ok, mensaje = gestionar_mensajes.enviar_mensaje(current_user, usuario_destino,form.mensaje_enviar)
+            ok, mensaje = gestionar_mensajes.enviar_mensajes(current_user, usuario_destino,form.mensaje_enviar.data)
             if ok:
                 flash(mensaje, "sucess")
+                return redirect(url_for("chat", usuario_destino=usuario_destino))
             else:
                 flash(mensaje, "error")
     else:

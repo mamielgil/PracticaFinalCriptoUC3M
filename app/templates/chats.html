@@ -1,4 +1,43 @@
 {% extends "base.html" %}
 
 {% block content %}
+<style>
+    .chat { list-style: none; padding: 0; margin: 0; width: 100%; }
+    .chat li { display: flex; width: 50%; }
+
+    /* tus mensajes (verdes): mitad izquierda */
+    .chat li.propio-fila { justify-content: flex-start; }
+
+    /* mensajes del otro (blancos): empiezan en la mitad de la pantalla */
+    .chat li.otro-fila { margin-left: 50%; justify-content: flex-start; }
+
+    .burbuja {
+        max-width: 100%;
+        padding: 8px 12px;
+        margin: 4px 0;
+        border-radius: 12px;
+        border: 1px solid #ccc;
+        overflow-wrap: anywhere;
+    }
+    .propio { background: #25D366; color: #fff; border-color: #25D366; }
+    .otro   { background: #fff; color: #000; }
+</style>
+
+<ul class="chat">
+{% for chat in chats %}
+    <li class="{{ 'propio-fila' if chat.propio else 'otro-fila' }}">
+        <span class="burbuja {{ 'propio' if chat.propio else 'otro' }}">
+            {{ chat.texto }}
+        </span>
+    </li>
+{% endfor %}
+</ul>
+
+<form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <p>{{ form.mensaje_enviar.label }}<br>
+        {{ form.mensaje_enviar(size=32) }}<br>
+    </p>
+    <p>{{ form.submit() }}</p>
+</form>
 {% endblock %}
