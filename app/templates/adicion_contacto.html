@@ -1,13 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Contactos</h1>
-<ul>
-{% for c in contactos %}
-    <li>{{ c }}</li>
-{% else %}
-    <li>Todavía no tienes contactos</li>
-{% endfor %}
-</ul>
 <form action="" method="post" novalidate>
         {{ form.hidden_tag() }}
         <p>

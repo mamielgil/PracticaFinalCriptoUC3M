@@ -23,7 +23,7 @@
     .otro   { background: #fff; color: #000; }
 </style>
 
-<ul class="chat">
+<ul class="chat" id="chat">
 {% for chat in chats %}
     <li class="{{ 'propio-fila' if chat.propio else 'otro-fila' }}">
         <span class="burbuja {{ 'propio' if chat.propio else 'otro' }}">
@@ -32,6 +32,38 @@
     </li>
 {% endfor %}
 </ul>
+
+<script>
+    const url = "{{ url_for('mensajes_json', usuario_destino=usuario_destino) }}";
+    let ultimo = null;
+
+    async function actualizar() {
+        try {
+            const r = await fetch(url);
+            if (!r.ok) return;
+            const chats = await r.json();
+
+            // Solo repinta si algo cambió
+            const firma = JSON.stringify(chats);
+            if (firma === ultimo) return;
+            ultimo = firma;
+
+            const ul = document.getElementById('chat');
+            ul.innerHTML = '';
+            for (const c of chats) {
+                const li = document.createElement('li');
+                li.className = c.propio ? 'propio-fila' : 'otro-fila';
+                const span = document.createElement('span');
+                span.className = 'burbuja ' + (c.propio ? 'propio' : 'otro');
+                span.textContent = c.texto;
+                li.appendChild(span);
+                ul.appendChild(li);
+            }
+        } catch (e) { /* Si falla una consulta se reintentará luego */ }
+    }
+
+    setInterval(actualizar, 3000);
+</script>
 
 <form method="post" novalidate>
     {{ form.hidden_tag() }}

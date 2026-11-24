@@ -1,5 +1,5 @@
 from urllib.parse import urlsplit
-from flask import render_template, flash, redirect, url_for, request
+from flask import render_template, flash, redirect, url_for, request, jsonify
 from flask_login import current_user, login_user, logout_user, login_required
 from app import app
 from app.forms import RegisterForm, LoginForm, ContactosForm, ElegirContactoForm, EnviarMensajeForm
@@ -92,4 +92,14 @@ def chat(usuario_destino):
                 flash(mensaje, "error")
     else:
         flash(mensaje, "error")
-    return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats)
+    return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats, usuario_destino=usuario_destino)
+
+@app.route('/chat/<usuario_destino>/mensajes')
+@login_required
+def mensajes_json(usuario_destino):
+    # Pagina oculta que llama el server de forma periódica para ir actualizando los mensajes de la interfaz
+    ok,chats, _ = gestionar_mensajes.recibir_mensajes(current_user, usuario_destino)
+    if not ok:
+        return jsonify([]), 400
+
+    return jsonify(chats)
