@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 import sqlalchemy as sa
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -46,9 +46,9 @@ def recibir_mensajes(current_user, usuario_chat):
     return descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat)
 
 
-def construir_aad(id_origen, id_destino) -> bytes:
+def construir_aad(id_origen, id_destino, contador) -> bytes:
     # AAD simétrico: emisor y receptor lo reconstruyen igual a partir de la fila de la BD
-    return f"{id_origen}->{id_destino}".encode("utf-8")
+    return f"{id_origen}->{id_destino}#{contador}".encode("utf-8")
 
 
 def calcular_secreto_compartido(clave_privada, clave_publica) -> bytes:
@@ -82,7 +82,7 @@ def descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat):
     for mensaje in mensajes_cifrados:
         propio = (mensaje.id_user_origen == current_user.id)
         try:
-            aad = construir_aad(mensaje.id_user_origen, mensaje.id_user_destino)
+            aad = construir_aad(mensaje.id_user_origen, mensaje.id_user_destino, mensaje.contador)
             texto = aesgcm.decrypt(
                 bytes(mensaje.nonce), bytes(mensaje.ciphertext), aad
             ).decode("utf-8")
@@ -165,8 +165,10 @@ def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
         return (False, MSG_ERROR_ENVIO)
 
     try:
+        contador = siguiente_contador(current_user.id, usuario_destino_id)
         nonce = os.urandom(12)
-        aad = construir_aad(current_user.id, usuario_destino_id)
+
+        aad = construir_aad(current_user.id, usuario_destino_id, contador)
         ciphertext = aesgcm.encrypt(nonce, mensaje_a_enviar.encode("utf-8"), aad)
 
         db.session.add(Mensaje(
@@ -179,5 +181,21 @@ def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
     except (ValueError, TypeError, SQLAlchemyError):
         db.session.rollback()
         return (False, MSG_ERROR)
+    except IntegrityError:
+        db.session.rollback()
+        return (False, MSG_ERROR)
 
     return (True, MSG_OK_ENVIO)
+
+def siguiente_contador(id_origen, id_destino):
+    ultimo = db.session.scalar(
+        sa.select(sa.func.max(Mensaje.contador)).where(
+            Mensaje.id_user_origen == id_origen,
+            Mensaje.id_user_destino == id_destino
+
+        )
+    )
+    if ultimo == None:
+        return 0
+    else:
+        return ultimo + 1

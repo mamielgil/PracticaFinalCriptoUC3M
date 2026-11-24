@@ -37,3 +37,4 @@ class Mensaje(db.Model):
     # Se almacena mensaje cifrado por clave común entre usuario destino y usuario origen
     ciphertext:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
     nonce:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(12))
+    contador:so.Mapped[int]= so.mapped_column(sa.Integer, unique=True)

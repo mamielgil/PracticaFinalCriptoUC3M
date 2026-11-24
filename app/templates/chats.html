@@ -43,7 +43,7 @@
             if (!r.ok) return;
             const chats = await r.json();
 
-            // Solo repinta si algo cambió
+            // Solamente vuelve a printear los mensajes si detectan que la cadena de mensajes es distinta
             const firma = JSON.stringify(chats);
             if (firma === ultimo) return;
             ultimo = firma;
@@ -59,10 +59,11 @@
                 li.appendChild(span);
                 ul.appendChild(li);
             }
-        } catch (e) { /* Si falla una consulta se reintentará luego */ }
+        } catch (e) { //  Se reintentaría la consulta de nuevo si ocurre algún error tras los 2 segundos establecidos del polling
+            }
     }
 
-    setInterval(actualizar, 3000);
+    setInterval(actualizar, 2000);
 </script>
 
 <form method="post" novalidate>
