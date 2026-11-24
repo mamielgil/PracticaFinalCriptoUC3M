@@ -137,7 +137,7 @@ def verificar_y_cargar_dh_publica(username):
 
 def derivar_clave_aes(dh_shared_key):
     return HKDF(
-        algorithm=hashes.SHA256(),
+        algorithm=hashes.SHA3_256(),
         length=32,
         salt=None,
         info=b"chat-ecdh-aes-256-gcm",

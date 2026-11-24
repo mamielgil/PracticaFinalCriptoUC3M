@@ -1,8 +1,8 @@
 """Esquema actual
 
-Revision ID: 3be2716dfa13
+Revision ID: 5ff968b99bfe
 Revises: 
-Create Date: 2026-11-24 10:49:00.133573
+Create Date: 2026-11-24 13:59:20.195191
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '3be2716dfa13'
+revision = '5ff968b99bfe'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -45,9 +45,11 @@ def upgrade():
     sa.Column('id_user_destino', sa.Integer(), nullable=False),
     sa.Column('ciphertext', sa.LargeBinary(), nullable=False),
     sa.Column('nonce', sa.LargeBinary(length=12), nullable=False),
+    sa.Column('contador', sa.Integer(), nullable=False),
     sa.ForeignKeyConstraint(['id_user_destino'], ['usuario.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['id_user_origen'], ['usuario.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('contador')
     )
     # ### end Alembic commands ###
 
