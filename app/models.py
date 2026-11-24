@@ -35,4 +35,5 @@ class Mensaje(db.Model):
     id_user_origen:so.Mapped[int] = so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id",ondelete="CASCADE"), nullable=False)
     id_user_destino:so.Mapped[int] = so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id",ondelete="CASCADE"),nullable = False)
     # Se almacena mensaje cifrado por clave común entre usuario destino y usuario origen
-    mensaje:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
+    ciphertext:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
+    nonce:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(12))

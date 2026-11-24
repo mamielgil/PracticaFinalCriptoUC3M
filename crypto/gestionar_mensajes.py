@@ -1,0 +1,183 @@
+'''Este módulo se encarga de obtener los mensajes de un chat con un usuario y también el proceso de envío de mensajes'''
+import os
+from pathlib import Path
+
+import sqlalchemy as sa
+from sqlalchemy.exc import SQLAlchemyError
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.exceptions import InvalidSignature, InvalidTag, UnsupportedAlgorithm
+
+from app import db
+from app.models import Usuario, Mensaje
+
+MSG_ERROR = "Hubo un error"
+MSG_ERROR_ENVIO = "Hubo un error durante el envío"
+MSG_VACIO = "El mensaje no puede estar vacío"
+MSG_OK_RECIBIR = "Se recuperaron mensajes descifrando con ECDH + AESGCM"
+MSG_OK_ENVIO = "Enviado mensaje cifrado con ECDH + AES-GCM"
+TEXTO_NO_DISPONIBLE = "[mensaje no disponible]"
+
+
+def recibir_mensajes(current_user, usuario_chat):
+    # Devuelve la conversación completa (enviados + recibidos) entre current_user y usuario_chat
+    usuario_chat_id = db.session.scalar(
+        sa.select(Usuario.id).where(Usuario.username == usuario_chat)
+    )
+    if usuario_chat_id is None:
+        return (False, [], MSG_ERROR)
+
+    # Obtenemos los mensajes enviados y recibidos, ordenados por id para que salgan en orden temporal
+    query = (
+        sa.select(Mensaje)
+        .where(
+            sa.or_(
+                sa.and_(Mensaje.id_user_origen == current_user.id,
+                        Mensaje.id_user_destino == usuario_chat_id),
+                sa.and_(Mensaje.id_user_origen == usuario_chat_id,
+                        Mensaje.id_user_destino == current_user.id),
+            )
+        )
+        .order_by(Mensaje.id)
+    )
+    mensajes_cifrados = db.session.scalars(query).all()
+    return descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat)
+
+
+def construir_aad(id_origen, id_destino) -> bytes:
+    # AAD simétrico: emisor y receptor lo reconstruyen igual a partir de la fila de la BD
+    return f"{id_origen}->{id_destino}".encode("utf-8")
+
+
+def calcular_secreto_compartido(clave_privada, clave_publica) -> bytes:
+    return clave_privada.exchange(ec.ECDH(), clave_publica)
+
+
+def preparar_aesgcm(current_user, otro_usuario):
+    # Devuelve un AESGCM listo para usar con la clave compartida, o None si algo falla.
+    ok, clave_priv = obtener_privada(current_user)
+    if not ok:
+        return None
+
+    clave_pub = verificar_y_cargar_dh_publica(otro_usuario)
+    if clave_pub is None:
+        return None
+
+    try:
+        secreto = calcular_secreto_compartido(clave_priv, clave_pub)
+    except (ValueError, TypeError):
+        return None
+
+    return AESGCM(derivar_clave_aes(secreto))
+
+
+def descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat):
+    aesgcm = preparar_aesgcm(current_user, usuario_chat)
+    if aesgcm is None:
+        return (False, [], MSG_ERROR)
+
+    resultado = []
+    for mensaje in mensajes_cifrados:
+        propio = (mensaje.id_user_origen == current_user.id)
+        try:
+            aad = construir_aad(mensaje.id_user_origen, mensaje.id_user_destino)
+            texto = aesgcm.decrypt(
+                bytes(mensaje.nonce), bytes(mensaje.ciphertext), aad
+            ).decode("utf-8")
+        except (InvalidTag, UnicodeDecodeError, ValueError, TypeError):
+            # Un mensaje corrupto no bloquea toda la conversación
+            texto = TEXTO_NO_DISPONIBLE
+        resultado.append({"propio": propio, "texto": texto})
+
+    return (True, resultado, MSG_OK_RECIBIR)
+
+
+def obtener_privada(current_user):
+    # Simulamos que el usuario la obtiene de su carpeta personal
+    usuario = current_user.username
+
+    if not (3 <= len(usuario) <= 32 and '.' not in usuario and '/' not in usuario and '\\' not in usuario):
+        return (False, None)
+
+    ruta_priv_cliente = Path("client_data") / usuario / "dh_private_key.pem"
+    try:
+        priv_bytes = ruta_priv_cliente.read_bytes()
+        return (True, serialization.load_pem_private_key(priv_bytes, password=None))
+    except (OSError, ValueError, TypeError, UnsupportedAlgorithm):
+        return (False, None)
+
+
+def verificar_y_cargar_dh_publica(username):
+    query = sa.select(Usuario.dh_publica, Usuario.dh_firma, Usuario.firma_publica).where(
+        Usuario.username == username
+    )
+    resultado = db.session.execute(query).first()
+
+    if not resultado:
+        return None
+
+    dh_pub_bytes, dh_firma_bytes, firma_pub_bytes = resultado
+
+    if not dh_pub_bytes or not dh_firma_bytes or not firma_pub_bytes:
+        return None
+
+    dh_pub_bytes = a_bytes_pem(dh_pub_bytes)
+    firma_pub_bytes = a_bytes_pem(firma_pub_bytes)
+    dh_firma_bytes = bytes(dh_firma_bytes)
+
+    try:
+        clave_firma_pub = serialization.load_pem_public_key(firma_pub_bytes)
+        clave_firma_pub.verify(dh_firma_bytes, dh_pub_bytes, ec.ECDSA(hashes.SHA3_256()))
+        return serialization.load_pem_public_key(dh_pub_bytes)
+    except (InvalidSignature, ValueError, TypeError, UnsupportedAlgorithm):
+        return None
+
+
+def derivar_clave_aes(dh_shared_key):
+    return HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=None,
+        info=b"chat-ecdh-aes-256-gcm",
+    ).derive(dh_shared_key)
+
+
+def a_bytes_pem(valor) -> bytes:
+    if isinstance(valor, str):
+        return valor.encode("utf-8")
+    return bytes(valor)
+
+
+def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
+    if not mensaje_a_enviar or not mensaje_a_enviar.strip():
+        return (False, MSG_VACIO)
+
+    usuario_destino_id = db.session.scalar(
+        sa.select(Usuario.id).where(Usuario.username == usuario_destino)
+    )
+    if usuario_destino_id is None:
+        return (False, MSG_ERROR)
+
+    aesgcm = preparar_aesgcm(current_user, usuario_destino)
+    if aesgcm is None:
+        return (False, MSG_ERROR_ENVIO)
+
+    try:
+        nonce = os.urandom(12)
+        aad = construir_aad(current_user.id, usuario_destino_id)
+        ciphertext = aesgcm.encrypt(nonce, mensaje_a_enviar.encode("utf-8"), aad)
+
+        db.session.add(Mensaje(
+            id_user_origen=current_user.id,
+            id_user_destino=usuario_destino_id,
+            nonce=nonce,
+            ciphertext=ciphertext,
+        ))
+        db.session.commit()
+    except (ValueError, TypeError, SQLAlchemyError):
+        db.session.rollback()
+        return (False, MSG_ERROR)
+
+    return (True, MSG_OK_ENVIO)

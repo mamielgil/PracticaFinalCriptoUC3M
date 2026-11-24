@@ -3,7 +3,7 @@ from flask import render_template, flash, redirect, url_for, request
 from flask_login import current_user, login_user, logout_user, login_required
 from app import app
 from app.forms import RegisterForm, LoginForm, ContactosForm, ElegirContactoForm, EnviarMensajeForm
-from crypto import gestionar_users, gestionar_contactos, gestionar_mensajes
+from crypto import gestionar_mensajes, gestionar_users, gestionar_contactos
 
 @app.route('/')
 @app.route('/index')
@@ -82,6 +82,13 @@ def chat(usuario_destino):
     ok, chats, mensaje = gestionar_mensajes.recibir_mensajes(current_user,usuario_destino)
     if ok:
         flash(mensaje,"success")
+        # Si no se consiguieron recibir los mensajes asumimos que no se pudieron enviar
+        if form.validate_on_submit():
+            ok, mensaje = gestionar_mensajes.enviar_mensaje(current_user, usuario_destino,form.mensaje_enviar)
+            if ok:
+                flash(mensaje, "sucess")
+            else:
+                flash(mensaje, "error")
     else:
         flash(mensaje, "error")
     return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats)
