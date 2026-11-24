@@ -10,7 +10,7 @@ class Usuario(UserMixin, db.Model):
     password_hash: so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
     password_salt:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(16))
 
-    firma_publica:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(256))
+    certificado:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
 
     # Se van a crear un par de claves para hacer diffie Hellman con el destinatario y así obtener un secreto compartido para cifrar todos los mensajes entre ellos
     dh_publica:so.Mapped[bytes]= so.mapped_column(sa.LargeBinary(256))

@@ -1,18 +1,21 @@
 ''' Este módulo es el encargado de realizar el registro y autenticación de los usuarios'''
-from app import db
+from app import db, BASE_DIR
 from app.models import Usuario
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 import os
 from cryptography.exceptions import InvalidKey
-from crypto.server_side import validar_password, MAX_PASSWORD
+from crypto.server_side.validators import validar_password, MAX_PASSWORD
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization
-from pathlib import Path
+from cryptography.x509.oid import NameOID
+from cryptography import x509
+from CA_side import CA_root
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
+CLIENT_BASE_PATH = BASE_DIR / 'client_data'
 
 def calcular_PBKDF(salt):
     kdf = PBKDF2HMAC(
@@ -23,33 +26,43 @@ def calcular_PBKDF(salt):
     )
     return kdf
 
-def generar_firmas(username):
-    clave_privada = ec.generate_private_key(ec.SECP256R1())
-    # Asumimos que el usuario la va a guardar en su directorio de forma segura
-    user_dir = Path("./client_data") / str(username)
-    user_dir.mkdir(parents=True, exist_ok=True)
-    pem_bytes = clave_privada.private_bytes(
+def generar_firmas_y_csr(nombre_usuario):
+    # Generamos la clave privada del usuario
+    clave_privada_user = ec.generate_private_key(ec.SECP256R1())
+
+    # Creamos la carpeta del usuario que simula su privada almacenada en su ordenador de forma segura
+    user_dir = CLIENT_BASE_PATH / str(nombre_usuario)
+    user_dir.mkdir(parents= True, exist_ok = True)
+    pem_bytes = clave_privada_user.private_bytes(
         encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8, # Usamos este estándar para almacenar la clave en un archivo en dicho directorio
+        format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption()
     )
-    # Obtenemos el directorio y guardamos la privada en dicho archivo
-    key_file = user_dir / "sign_private_key.pem"
-    key_file.write_bytes(pem_bytes)
+    # Guardamos la privada en la carpeta del user
+    ruta_privada = user_dir / "sign_private_key.pem"
+    ruta_privada.write_bytes(pem_bytes)
 
-    # Ahora obtenemos la pública y la pasamos para que se realice la inserción de la misma
-    publica = clave_privada.public_key()
-    pub_bytes = publica.public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo
-    )
-    
-    return pub_bytes,clave_privada
+    # Ahora realizamos la petición de emisión de certificado CSR a la entidad de certificación CA
+
+    csr = (
+        x509.CertificateSigningRequestBuilder()
+        .subject_name(x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, "ES"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "UC3M-Alumni"),
+            x509.NameAttribute(NameOID.COMMON_NAME, str(nombre_usuario))
+        ]))
+    ).sign(clave_privada_user,hashes.SHA256())
+
+    csr_pem = csr.public_bytes(serialization.Encoding.PEM)
+    # Devolvemos la clave privada generada y la petición de emisión de certificado que se tendrá que enviar a la CA
+    return csr_pem, clave_privada_user
+
+
 
 def generar_claves_dh(username, firma_privada):
     clave_privada = ec.generate_private_key(ec.SECP256R1())
     # Asumimos que el usuario la va a guardar en su directorio de forma segura
-    user_dir = Path("./client_data") / str(username)
+    user_dir = CLIENT_BASE_PATH / str(username)
     user_dir.mkdir(parents=True, exist_ok=True)
     pem_bytes = clave_privada.private_bytes(
         encoding=serialization.Encoding.PEM,
@@ -74,14 +87,25 @@ def crear_usuario(usuario,password):
     kdf = calcular_PBKDF(salt)
     password_hash = kdf.derive(password.encode("utf-8"))
 
-    sign_pub_bytes, firma_privada = generar_firmas(usuario)
+    csr_pem, firma_privada = generar_firmas_y_csr(usuario)
+    # De momento dejamos aquí el CA para que se creen las claves pero habría que cambiarlo
+    ca = CA_root.CA_root()
+    ok, cert_usuario_pem = ca.emitir_certificado(csr_pem)
+
+    if not ok:
+        return (False, "Error al emitir el certificado")
+
+    # Aunque se escriba en la bbdd, simulamos que el user se mantiene una copia de su certificado en la bbdd
+    cert_path = CLIENT_BASE_PATH / str(usuario) / "certificado.pem"
+    cert_path.write_bytes(cert_usuario_pem)
+
     dh_pub_bytes, dh_firma_pub = generar_claves_dh(usuario, firma_privada)
     # Una vez que tenemos el salt y el hash de la clave, podemos crear el nuevo usuario en la bbdd
     nuevo_user = Usuario(
         username=usuario,
         password_hash=password_hash, 
         password_salt=salt,
-        firma_publica = sign_pub_bytes,
+        certificado=cert_usuario_pem,
         dh_publica= dh_pub_bytes,
         dh_firma = dh_firma_pub
         )
@@ -91,7 +115,7 @@ def crear_usuario(usuario,password):
     except IntegrityError:
         db.session.rollback()
         return (False, "Ese nombre de usuario ya existe")
-    return (True, "Usuario creado! SE HA USADO PBKDF2HMAC CON HASH3_256 PARA GUARDAR RESUMEN DEL PWD")
+    return (True, "Usuario creado y certificado emitido por la CA Root + creación de par de claves con ECDH + PBKDF2HMAC")
 
 def comprobar_usuario(query_user, password):
     salt = query_user.password_salt

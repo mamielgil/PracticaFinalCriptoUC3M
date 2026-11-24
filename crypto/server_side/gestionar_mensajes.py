@@ -1,7 +1,6 @@
 '''Este módulo se encarga de obtener los mensajes de un chat con un usuario y también el proceso de envío de mensajes'''
 import os
 from pathlib import Path
-
 import sqlalchemy as sa
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from cryptography.hazmat.primitives import hashes, serialization
@@ -9,9 +8,11 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidSignature, InvalidTag, UnsupportedAlgorithm
-
-from app import db
+from cryptography import x509
+from cryptography.x509.oid import NameOID
+from app import db, BASE_DIR
 from app.models import Usuario, Mensaje
+from CA_side import CA_root
 
 MSG_ERROR = "Hubo un error"
 MSG_ERROR_ENVIO = "Hubo un error durante el envío"
@@ -20,6 +21,7 @@ MSG_OK_RECIBIR = "Se recuperaron mensajes descifrando con ECDH + AESGCM"
 MSG_OK_ENVIO = "Enviado mensaje cifrado con ECDH + AES-GCM"
 TEXTO_NO_DISPONIBLE = "[mensaje no disponible]"
 
+CLIENTE_DIR = BASE_DIR / 'client_data'
 
 def recibir_mensajes(current_user, usuario_chat):
     # Devuelve la conversación completa (enviados + recibidos) entre current_user y usuario_chat
@@ -101,7 +103,7 @@ def obtener_privada(current_user):
     if not (3 <= len(usuario) <= 32 and '.' not in usuario and '/' not in usuario and '\\' not in usuario):
         return (False, None)
 
-    ruta_priv_cliente = Path("client_data") / usuario / "dh_private_key.pem"
+    ruta_priv_cliente = CLIENTE_DIR / usuario / "dh_private_key.pem"
     try:
         priv_bytes = ruta_priv_cliente.read_bytes()
         return (True, serialization.load_pem_private_key(priv_bytes, password=None))
@@ -110,7 +112,7 @@ def obtener_privada(current_user):
 
 
 def verificar_y_cargar_dh_publica(username):
-    query = sa.select(Usuario.dh_publica, Usuario.dh_firma, Usuario.firma_publica).where(
+    query = sa.select(Usuario.dh_publica, Usuario.dh_firma, Usuario.certificado).where(
         Usuario.username == username
     )
     resultado = db.session.execute(query).first()
@@ -118,18 +120,34 @@ def verificar_y_cargar_dh_publica(username):
     if not resultado:
         return None
 
-    dh_pub_bytes, dh_firma_bytes, firma_pub_bytes = resultado
+    dh_pub_bytes, dh_firma_bytes, certificado_bytes = resultado
 
-    if not dh_pub_bytes or not dh_firma_bytes or not firma_pub_bytes:
+    if not dh_pub_bytes or not dh_firma_bytes or not certificado_bytes:
         return None
 
     dh_pub_bytes = a_bytes_pem(dh_pub_bytes)
-    firma_pub_bytes = a_bytes_pem(firma_pub_bytes)
+    certificado_bytes = a_bytes_pem(certificado_bytes)
     dh_firma_bytes = bytes(dh_firma_bytes)
 
+    # Verificamos que el certificado del destinatario fue firmado por nuestra CA
+    ca= CA_root.CA_root()
+    es_valido, _ = ca.verificar_certificado(certificado_bytes)
+    if not es_valido:
+        return None
+
     try:
-        clave_firma_pub = serialization.load_pem_public_key(firma_pub_bytes)
-        clave_firma_pub.verify(dh_firma_bytes, dh_pub_bytes, ec.ECDSA(hashes.SHA3_256()))
+        cert = x509.load_pem_x509_certificate(certificado_bytes)
+
+        # Verificar que el certificado realmente pertenece al usuario
+        cn_attributes = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+        if not cn_attributes or cn_attributes[0].value != username:
+            return None
+        
+        certificado_pub = cert.public_key()
+
+        # Se verifica clave Diffie-Hellman pública que fue firmada por la firma_privada del user.
+        # Para ello se coge la clave pública asociada al certificado del user y se utiliza para deshacer la firma y comprobar si coincide con la clave dh
+        certificado_pub.verify(dh_firma_bytes, dh_pub_bytes, ec.ECDSA(hashes.SHA3_256()))
         return serialization.load_pem_public_key(dh_pub_bytes)
     except (InvalidSignature, ValueError, TypeError, UnsupportedAlgorithm):
         return None
