@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509.oid import NameOID
 from cryptography import x509
-from CA_side import CA_root
+from crypto.CA_side import CA_root
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe

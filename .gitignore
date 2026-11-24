@@ -1,6 +1,8 @@
 
 app.db
 client_data/
+CA_data/
+migrations/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

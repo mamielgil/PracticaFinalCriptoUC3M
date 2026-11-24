@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, RadioField
 from wtforms.validators import DataRequired, Length, ValidationError, InputRequired
-from crypto.server_side import validar_password, MAX_PASSWORD
+from crypto.server_side.validators import validar_password, MAX_PASSWORD
 
 PARTIDOS = ["PP", "PSOE", "VOX", "Frente Amplio", "ERC", "Junts", "Podemos", "Voto en blanco"]
 

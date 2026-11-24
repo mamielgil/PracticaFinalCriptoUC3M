@@ -38,7 +38,7 @@ class Mensaje(db.Model):
     ciphertext:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
     nonce:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(12))
     contador:so.Mapped[int]= so.mapped_column(sa.Integer)
-    __table_args__ = (sa.UniqueConstraint("id_user_origen", "id_user_destino", "contador"),)
+    __table_args__ = (sa.UniqueConstraint("id_user_origen", "id_user_destino", "contador"))
 
 class CA(db.Model):
     id:so.Mapped[int] = so.mapped_column(primary_key=True)

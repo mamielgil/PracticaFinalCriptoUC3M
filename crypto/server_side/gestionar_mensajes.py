@@ -12,7 +12,7 @@ from cryptography import x509
 from cryptography.x509.oid import NameOID
 from app import db, BASE_DIR
 from app.models import Usuario, Mensaje
-from CA_side import CA_root
+from crypto.CA_side import CA_root
 
 MSG_ERROR = "Hubo un error"
 MSG_ERROR_ENVIO = "Hubo un error durante el envío"
