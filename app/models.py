@@ -37,4 +37,12 @@ class Mensaje(db.Model):
     # Se almacena mensaje cifrado por clave común entre usuario destino y usuario origen
     ciphertext:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
     nonce:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary(12))
-    contador:so.Mapped[int]= so.mapped_column(sa.Integer, unique=True)
+    contador:so.Mapped[int]= so.mapped_column(sa.Integer)
+    __table_args__ = (sa.UniqueConstraint("id_user_origen", "id_user_destino", "contador"),)
+
+class CA(db.Model):
+    id:so.Mapped[int] = so.mapped_column(primary_key=True)
+    # Se guarda el certificado que está firmado por una CA concreta o por sí misma
+    certificado_publico:so.Mapped[bytes] = so.mapped_column(sa.LargeBinary)
+    #Un nombre que identifica a la CA
+    nombre:so.Mapped[str] = so.mapped_column(sa.String)

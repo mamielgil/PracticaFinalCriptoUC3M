@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 import os
 from cryptography.exceptions import InvalidKey
-from crypto.validators import validar_password, MAX_PASSWORD
+from crypto.server_side import validar_password, MAX_PASSWORD
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization

@@ -3,7 +3,7 @@ from flask import render_template, flash, redirect, url_for, request, jsonify
 from flask_login import current_user, login_user, logout_user, login_required
 from app import app
 from app.forms import RegisterForm, LoginForm, ContactosForm, ElegirContactoForm, EnviarMensajeForm
-from crypto import gestionar_mensajes, gestionar_users, gestionar_contactos
+from crypto.server_side import gestionar_mensajes, gestionar_users, gestionar_contactos
 
 @app.route('/')
 @app.route('/index')
@@ -37,9 +37,10 @@ def login():
             login_user(user)   
             next_page = request.args.get('next')
             if not next_page or urlsplit(next_page).netloc != '':
-                next_page = url_for('elegir_contacto',login_ok=mensaje)              
+                next_page = url_for('elegir_contacto')   
+            flash(mensaje, "error")           
             return redirect(next_page)
-        flash(mensaje, "error")
+        
     return render_template('login.html', title='Iniciar sesión', form=form)
 
 @app.route('/logout')
@@ -60,14 +61,13 @@ def adicion_contacto():
             flash(mensaje, "error")
         else: 
             flash(mensaje, "success")
-        redirect(url_for('adicion_contacto'))
+        return redirect(url_for('adicion_contacto'))
     return render_template('adicion_contacto.html',title = "Añadir contactos", form=form)
 
 @app.route('/elegir_contacto', methods=['GET','POST'])
 @login_required
-def elegir_contacto(login_ok=""):
-    if login_ok:
-        flash(login_ok, "success")
+def elegir_contacto():
+
     contactos = gestionar_contactos.recuperar_contactos(current_user)
     form = ElegirContactoForm()
     form.usuario_hablar.choices = [(c, c) for c in contactos]
@@ -86,7 +86,7 @@ def chat(usuario_destino):
         if form.validate_on_submit():
             ok, mensaje = gestionar_mensajes.enviar_mensajes(current_user, usuario_destino,form.mensaje_enviar.data)
             if ok:
-                flash(mensaje, "sucess")
+                flash(mensaje, "success")
                 return redirect(url_for("chat", usuario_destino=usuario_destino))
             else:
                 flash(mensaje, "error")

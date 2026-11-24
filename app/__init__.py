@@ -5,9 +5,11 @@ from  flask_migrate import Migrate
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 import logging
+from pathlib import Path
 
 app = Flask(__name__)
 app.config.from_object(Config)
+BASE_DIR = Path(app.root_path)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 

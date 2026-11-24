@@ -176,14 +176,17 @@ def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
             id_user_destino=usuario_destino_id,
             nonce=nonce,
             ciphertext=ciphertext,
+            contador=contador
         ))
         db.session.commit()
+    except IntegrityError:
+            db.session.rollback()
+            return (False, MSG_ERROR)
+    
     except (ValueError, TypeError, SQLAlchemyError):
         db.session.rollback()
         return (False, MSG_ERROR)
-    except IntegrityError:
-        db.session.rollback()
-        return (False, MSG_ERROR)
+    
 
     return (True, MSG_OK_ENVIO)
 
