@@ -79,6 +79,9 @@ def mensajes(login_ok=""):
 @login_required
 def chat(usuario_destino):
     form = EnviarMensajeForm()
-    chats = gestionar_mensajes.recibir_mensajes(current_user,usuario_destino)
-    # En este caso primero tenemos que cargar todos los chats del usuario destino y preparar el form para permitir enviar mas mensajes
+    ok, chats, mensaje = gestionar_mensajes.recibir_mensajes(current_user,usuario_destino)
+    if ok:
+        flash(mensaje,"success")
+    else:
+        flash(mensaje, "error")
     return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats)

@@ -8,8 +8,8 @@ def add_contacto(usuario_actual, usuario_add):
     ''' Esta función permite añadir un usuario a la tabla Contactos'''
 
     nombre = usuario_add.strip()
-    if not (3 <= len(nombre) <= 64):
-        return (False, "Nombre de usuario no válido")
+    if not (3 <= len(nombre) <= 32 and '.' not in nombre and '/' not in nombre and '\\' not in nombre):
+            return (False, "El nombre de usuario debe tener entre 3 y 32 caracteres")
 
     # Primero hay que comprobar que el usuario no se intente añadir a sí mismo
     if nombre == usuario_actual.username:

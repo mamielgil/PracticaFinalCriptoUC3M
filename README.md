@@ -21,3 +21,4 @@
 
 1. Meter borrado de contactos
 2. MIRAR COMO HACER MEJORES LOGS
+3. Mirar si añadir salt para generar clave cifrado AES-GCM

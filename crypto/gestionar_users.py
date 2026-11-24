@@ -66,7 +66,7 @@ def generar_claves_dh(username, firma_privada):
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo
     )
-    firma_pub = firma_privada.sign(pub_bytes, ec.ECDSA(hashes.SHA256()))
+    firma_pub = firma_privada.sign(pub_bytes, ec.ECDSA(hashes.SHA3_256()))
     return pub_bytes, firma_pub
 
 def crear_usuario(usuario,password):
@@ -107,7 +107,7 @@ def gestionar_registro(usuario, password):
 
     usuario = usuario.strip()
 
-    if not (3 <= len(usuario) <= 32):
+    if not (3 <= len(usuario) <= 32 and '.' not in usuario and '/' not in usuario and '\\' not in usuario):
         return (False, "El nombre de usuario debe tener entre 3 y 32 caracteres")
     
     ok, errores = validar_password(password)
