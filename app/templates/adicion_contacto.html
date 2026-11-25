@@ -2,14 +2,14 @@
 {% block content %}
 <h1>Contactos</h1>
 <form action="" method="post" novalidate>
-        {{ form.hidden_tag() }}
-        <p>
-            {{ form.usuario_add.label }}<br>
-            {{ form.usuario_add(size=32) }} <br>
-            {% for error in form.usuario_add.errors %}
-            <span style="color: red;">[{{ error }}]</span>
-            {% endfor %}
-        </p>
-        <p> {{form.submit()}}</p>
-    </form>
+    {{ form.hidden_tag() }}
+    <div class="form-group">
+        {{ form.usuario_add.label }}
+        {{ form.usuario_add(size=32) }}
+        {% for error in form.usuario_add.errors %}
+        <span class="error-text">[{{ error }}]</span>
+        {% endfor %}
+    </div>
+    <p>{{ form.submit() }}</p>
+</form>
 {% endblock %}

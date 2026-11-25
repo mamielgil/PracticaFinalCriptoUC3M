@@ -4,21 +4,21 @@
     <h1>{{ title }}</h1>
     <form action="" method="post" novalidate>
         {{ form.hidden_tag() }}
-        <p>
-            {{ form.username.label }}<br>
-            {{ form.username(size=32) }} <br>
+        <div class="form-group">
+            {{ form.username.label }}
+            {{ form.username(size=32) }}
             {% for error in form.username.errors %}
-            <span style="color: red;">[{{ error }}]</span>
+            <span class="error-text">[{{ error }}]</span>
             {% endfor %}
-        </p>
+        </div>
 
-        <p>
-            {{ form.password.label }}<br>
-            {{ form.password(size=32) }} <br>
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(size=32) }}
             {% for error in form.password.errors %}
-            <span style= "color: red;">[{{ error }}]</span>
+            <span class="error-text">[{{ error }}]</span>
             {% endfor %}
-        </p>
-        <p> {{form.submit()}}</p>
+        </div>
+        <p>{{ form.submit() }}</p>
     </form>
 {% endblock %}

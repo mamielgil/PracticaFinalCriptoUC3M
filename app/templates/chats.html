@@ -1,42 +1,99 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1> Chat con {{usuario_destino}}</h1>
+<h1>Chat con {{ usuario_destino }}</h1>
+
 <style>
-    .chat { list-style: none; padding: 0; margin: 0; width: 100%; }
-    .chat li { display: flex; width: 50%; }
+    .chat-box {
+        background-color: #f9fafb;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        max-height: 420px;
+        overflow-y: auto;
+        margin-bottom: 1.25rem;
+    }
 
-    /* tus mensajes (verdes): mitad izquierda */
-    .chat li.propio-fila { justify-content: flex-start; }
+    .chat {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
 
-    /* mensajes del otro (blancos): empiezan en la mitad de la pantalla */
-    .chat li.otro-fila { margin-left: 50%; justify-content: flex-start; }
+    .chat li {
+        display: flex;
+        width: 100%;
+    }
+
+    /* Tus mensajes a la izquierda */
+    .chat li.propio-fila {
+        justify-content: flex-start;
+    }
+
+    /* Mensajes del otro usuario a la derecha */
+    .chat li.otro-fila {
+        justify-content: flex-end;
+    }
 
     .burbuja {
-        max-width: 100%;
-        padding: 8px 12px;
-        margin: 4px 0;
-        border-radius: 12px;
-        border: 1px solid #ccc;
+        max-width: 72%;
+        padding: 0.55rem 0.85rem;
+        border-radius: 14px;
+        font-size: 0.95rem;
         overflow-wrap: anywhere;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
-    .propio { background: #25D366; color: #fff; border-color: #25D366; }
-    .otro   { background: #fff; color: #000; }
+
+    .propio {
+        background-color: var(--msg-propio);
+        color: var(--msg-propio-text);
+        border-bottom-left-radius: 4px;
+    }
+
+    .otro {
+        background-color: var(--msg-otro);
+        color: var(--msg-otro-text);
+        border: 1px solid var(--border);
+        border-bottom-right-radius: 4px;
+    }
+
+    .chat-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: flex-end;
+    }
+
+    .chat-form .form-group {
+        flex: 1 1 240px;
+        margin-bottom: 0;
+    }
+
+    .chat-form .form-group input[type="text"] {
+        max-width: 100%;
+    }
 </style>
 
-<ul class="chat" id="chat">
-{% for chat in chats %}
-    <li class="{{ 'propio-fila' if chat.propio else 'otro-fila' }}">
-        <span class="burbuja {{ 'propio' if chat.propio else 'otro' }}">
-            {{ chat.texto }}
-        </span>
-    </li>
-{% endfor %}
-</ul>
+<div class="chat-box" id="chat-box">
+    <ul class="chat" id="chat">
+    {% for chat in chats %}
+        <li class="{{ 'propio-fila' if chat.propio else 'otro-fila' }}">
+            <span class="burbuja {{ 'propio' if chat.propio else 'otro' }}">
+                {{ chat.texto }}
+            </span>
+        </li>
+    {% endfor %}
+    </ul>
+</div>
 
 <script>
     const url = "{{ url_for('mensajes_json', usuario_destino=usuario_destino) }}";
     let ultimo = null;
+    const chatBox = document.getElementById('chat-box');
+    chatBox.scrollTop = chatBox.scrollHeight;
 
     async function actualizar() {
         try {
@@ -60,18 +117,23 @@
                 li.appendChild(span);
                 ul.appendChild(li);
             }
-        } catch (e) { //  Se reintentaría la consulta de nuevo si ocurre algún error tras los 2 segundos establecidos del polling
-            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        } catch (e) {
+            // Se reintentaría la consulta de nuevo si ocurre algún error tras los 2 segundos establecidos del polling
+        }
     }
 
     setInterval(actualizar, 2000);
 </script>
 
-<form method="post" novalidate>
+<form method="post" novalidate class="chat-form">
     {{ form.hidden_tag() }}
-    <p>{{ form.mensaje_enviar.label }}<br>
-        {{ form.mensaje_enviar(size=32) }}<br>
-    </p>
-    <p>{{ form.submit() }}</p>
+    <div class="form-group">
+        {{ form.mensaje_enviar.label }}
+        {{ form.mensaje_enviar(size=32, placeholder="Escribe un mensaje...") }}
+    </div>
+    <div>
+        {{ form.submit() }}
+    </div>
 </form>
 {% endblock %}

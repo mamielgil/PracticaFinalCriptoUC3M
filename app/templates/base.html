@@ -1,36 +1,238 @@
 <!doctype html>
-<html>
+<html lang="es">
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         {% if title %}
-        <title>{{title}} - UC3M Messenger</title>
+        <title>{{ title }} - UC3M Messenger</title>
         {% else %}
-        <title> UC3M Messenger</title>
+        <title>UC3M Messenger</title>
         {% endif %}
+
+        <style>
+            :root {
+                --bg-page: #f4f6f9;
+                --bg-card: #ffffff;
+                --primary: #0056b3;
+                --primary-hover: #004085;
+                --text-main: #1f2937;
+                --text-muted: #6b7280;
+                --border: #e5e7eb;
+                --msg-propio: #16a34a;
+                --msg-propio-text: #ffffff;
+                --msg-otro: #f3f4f6;
+                --msg-otro-text: #111827;
+                --error: #dc2626;
+                --radius: 10px;
+                --shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                background-color: var(--bg-page);
+                color: var(--text-main);
+                line-height: 1.5;
+            }
+
+            /* Barra superior */
+            .navbar {
+                background-color: var(--bg-card);
+                border-bottom: 1px solid var(--border);
+                padding: 0.85rem 1.5rem;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+            }
+
+            .brand {
+                font-weight: 700;
+                font-size: 1.15rem;
+                color: var(--primary);
+                text-decoration: none;
+            }
+
+            .nav-links {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .nav-links a {
+                text-decoration: none;
+                color: var(--text-main);
+                font-size: 0.92rem;
+                font-weight: 500;
+                padding: 0.4rem 0.75rem;
+                border-radius: 6px;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+
+            .nav-links a:hover {
+                background-color: #eef2ff;
+                color: var(--primary);
+            }
+
+            /* Contenedor principal */
+            .container {
+                max-width: 780px;
+                margin: 2rem auto;
+                padding: 0 1rem;
+            }
+
+            .card {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 1.75rem;
+                box-shadow: var(--shadow);
+            }
+
+            h1 {
+                margin-top: 0;
+                margin-bottom: 1.25rem;
+                font-size: 1.5rem;
+                color: var(--text-main);
+            }
+
+            a {
+                color: var(--primary);
+            }
+
+            /* Mensajes flash */
+            .mensajes {
+                list-style: none;
+                padding: 0;
+                margin: 0 0 1.25rem 0;
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .mensajes li {
+                padding: 0.75rem 1rem;
+                border-radius: 8px;
+                background-color: #eff6ff;
+                border: 1px solid #bfdbfe;
+                color: #1e40af;
+                font-size: 0.92rem;
+            }
+
+            .mensajes li.error,
+            .mensajes li.danger {
+                background-color: #fef2f2;
+                border-color: #fecaca;
+                color: var(--error);
+            }
+
+            .mensajes li.success {
+                background-color: #f0fdf4;
+                border-color: #bbf7d0;
+                color: #166534;
+            }
+
+            /* Formularios WTForms */
+            .form-group {
+                margin-bottom: 1.1rem;
+            }
+
+            .form-group label {
+                display: block;
+                font-weight: 600;
+                font-size: 0.9rem;
+                margin-bottom: 0.35rem;
+                color: var(--text-main);
+            }
+
+            .form-group input[type="text"],
+            .form-group input[type="password"],
+            .form-group input[type="email"] {
+                width: 100%;
+                max-width: 420px;
+                padding: 0.6rem 0.75rem;
+                border: 1px solid #d1d5db;
+                border-radius: 8px;
+                font-size: 0.95rem;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }
+
+            .form-group input:focus {
+                outline: none;
+                border-color: var(--primary);
+                box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.12);
+            }
+
+            .error-text {
+                display: block;
+                color: var(--error);
+                font-size: 0.85rem;
+                margin-top: 0.3rem;
+            }
+
+            input[type="submit"],
+            button[type="submit"] {
+                background-color: var(--primary);
+                color: #ffffff;
+                border: none;
+                border-radius: 8px;
+                padding: 0.6rem 1.25rem;
+                font-size: 0.95rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background-color 0.15s ease, transform 0.05s ease;
+            }
+
+            input[type="submit"]:hover,
+            button[type="submit"]:hover {
+                background-color: var(--primary-hover);
+            }
+
+            input[type="submit"]:active,
+            button[type="submit"]:active {
+                transform: translateY(1px);
+            }
+        </style>
     </head>
 
     <body>
-        <div>UC3M Messenger 
-            <a href="{{ url_for('index')}}"> Home</a>
-            {% if current_user.is_anonymous %}
-            <a href= "{{ url_for('register')}}">Registro</a>
-            <a href="{{ url_for('login')}}">Login</a>
-            {% else %}
-            <a href="{{url_for('elegir_contacto')}}">Elegir contacto</a>
-            <a href="{{ url_for('adicion_contacto')}}">Añadir contacto</a>
-            <a href="{{ url_for('logout') }}">Logout</a>
-            {% endif %}
-        </div>
-        <hr>
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="mensajes">
-                {% for categoria, mensaje in messages %}
-                    <li class="{{ categoria }}">{{ mensaje }}</li>
-                {% endfor %}
-                </ul>
-            {% endif %}
+        <nav class="navbar">
+            <a class="brand" href="{{ url_for('index') }}">UC3M Messenger</a>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}">Home</a>
+                {% if current_user.is_anonymous %}
+                <a href="{{ url_for('register') }}">Registro</a>
+                <a href="{{ url_for('login') }}">Login</a>
+                {% else %}
+                <a href="{{ url_for('elegir_contacto') }}">Elegir contacto</a>
+                <a href="{{ url_for('adicion_contacto') }}">Añadir contacto</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        <main class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <ul class="mensajes">
+                    {% for categoria, mensaje in messages %}
+                        <li class="{{ categoria }}">{{ mensaje }}</li>
+                    {% endfor %}
+                    </ul>
+                {% endif %}
             {% endwith %}
-        <!-- Block content indica donde se insertan las templates que hereden de esta -->
-        {% block content %}{% endblock %}
+
+            <div class="card">
+                <!-- Block content indica donde se insertan las templates que hereden de esta -->
+                {% block content %}{% endblock %}
+            </div>
+        </main>
     </body>
 </html>

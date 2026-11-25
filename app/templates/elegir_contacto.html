@@ -3,15 +3,39 @@
 {% block content %}
     <h1>Lista de contactos</h1>
     {% if contactos %}
+    <style>
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            max-width: 360px;
+            cursor: pointer;
+        }
+        .radio-option:hover {
+            background-color: #f9fafb;
+        }
+        .radio-option label {
+            margin: 0;
+            cursor: pointer;
+            flex: 1;
+        }
+    </style>
     <form method="post" novalidate>
         {{ form.hidden_tag() }}
         {% for opcion in form.usuario_hablar %}
-            <p>{{ opcion() }} {{ opcion.label }}</p>
+            <div class="radio-option">
+                {{ opcion() }}
+                {{ opcion.label }}
+            </div>
         {% endfor %}
         {% for error in form.usuario_hablar.errors %}
-            <p style="color: red;">[{{ error }}]</p>
+            <span class="error-text">[{{ error }}]</span>
         {% endfor %}
-        <p>{{ form.submit() }}</p>
+        <p style="margin-top: 1rem;">{{ form.submit() }}</p>
     </form>
     {% else %}
         <p>Todavía no tienes contactos. <a href="{{ url_for('adicion_contacto') }}">Añade alguno</a></p>

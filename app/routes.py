@@ -80,18 +80,21 @@ def elegir_contacto():
 def chat(usuario_destino):
     form = EnviarMensajeForm()
     ok, chats, mensaje = gestionar_mensajes.recibir_mensajes(current_user,usuario_destino)
-    if ok:
-        flash(mensaje,"success")
-        # Si no se consiguieron recibir los mensajes asumimos que no se pudieron enviar
-        if form.validate_on_submit():
-            ok, mensaje = gestionar_mensajes.enviar_mensajes(current_user, usuario_destino,form.mensaje_enviar.data)
-            if ok:
-                flash(mensaje, "success")
-                return redirect(url_for("chat", usuario_destino=usuario_destino))
-            else:
-                flash(mensaje, "error")
-    else:
-        flash(mensaje, "error")
+    if not ok:
+        flash(mensaje,"error")
+
+    # Si no se consiguieron recibir los mensajes asumimos que no se pudieron enviar
+    elif form.validate_on_submit():
+        ok_envio, mensaje_envio = gestionar_mensajes.enviar_mensajes(current_user, usuario_destino,form.mensaje_enviar.data)
+        if ok_envio:
+            flash(mensaje_envio, "success")
+            return redirect(url_for("chat", usuario_destino=usuario_destino))
+        else:
+            flash(mensaje_envio, "error")
+
+    elif request.method == 'GET' and not request.args.get("enviado"):
+        flash(mensaje, "success")
+        
     return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats, usuario_destino=usuario_destino)
 
 @app.route('/chat/<usuario_destino>/mensajes')

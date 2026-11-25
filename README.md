@@ -25,8 +25,7 @@
 # TO-DOS
 
 1. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario
-2. Implementar más CAs además del CA_root
-3. Hacer tests
+2. Hacer tests
 
 
 # Opcionales
@@ -34,3 +33,8 @@
 1. Mirar como hacer que un usuario lea mensajes de un user que no tiene añadido
 2. Meter borrado de contactos
 3. Mejorar styling envio mensajes
+
+# Uso IA
+
+Se ha utilizado la IA para entender como elaborar certificados X509 en Python.
+Además se ha utilizado para modificar le CSS de los .html para que se vean más bonitos
