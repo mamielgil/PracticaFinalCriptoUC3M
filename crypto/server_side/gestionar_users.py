@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509.oid import NameOID
 from cryptography import x509
-from crypto.CA_side.CA_root import CA_root
+from crypto.CA_side.SubCA import SubCA
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
@@ -91,8 +91,9 @@ def crear_usuario(usuario,password):
     csr_pem, firma_privada = generar_firmas_y_csr(usuario)
     logger.info("Generación claves de firma con curva SECP256R1, firma de la clave pública(CSR) con SHA_256, utilizando la privada.")
     logger.info("Emisión de petición CSR para emisión de certificado por parte de CA")
-    # De momento dejamos aquí el CA para que se creen las claves pero habría que cambiarlo
-    ca= CA_root.singleton()
+
+    # Llamamos al SubCa que va a firmar el certificado
+    ca= SubCA.singleton()
     ok, cert_usuario_pem = ca.emitir_certificado(csr_pem)
     
 
@@ -122,7 +123,7 @@ def crear_usuario(usuario,password):
     except IntegrityError:
         db.session.rollback()
         return (False, "Ese nombre de usuario ya existe")
-    return (True, "Usuario creado y certificado emitido por la CA Root + creación de par de claves con ECDH + PBKDF2HMAC")
+    return (True, "Usuario creado y certificado emitido por la SubCa + creación de par de claves con ECDH + PBKDF2HMAC")
 
 def comprobar_usuario(query_user, password):
     salt = query_user.password_salt
