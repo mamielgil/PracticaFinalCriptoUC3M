@@ -12,7 +12,7 @@ from cryptography import x509
 from cryptography.x509.oid import NameOID
 from app import db, BASE_DIR
 from app.models import Usuario, Mensaje
-from crypto.CA_side import CA_root
+from crypto.CA_side.CA_root import CA_root
 
 MSG_ERROR = "Hubo un error"
 MSG_ERROR_ENVIO = "Hubo un error durante el envío"
@@ -130,7 +130,7 @@ def verificar_y_cargar_dh_publica(username):
     dh_firma_bytes = bytes(dh_firma_bytes)
 
     # Verificamos que el certificado del destinatario fue firmado por nuestra CA
-    ca= CA_root.CA_root()
+    ca= CA_root.singleton()
     es_valido, _ = ca.verificar_certificado(certificado_bytes)
     if not es_valido:
         return None

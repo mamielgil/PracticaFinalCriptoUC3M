@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509.oid import NameOID
 from cryptography import x509
-from crypto.CA_side import CA_root
+from crypto.CA_side.CA_root import CA_root
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
@@ -89,7 +89,7 @@ def crear_usuario(usuario,password):
 
     csr_pem, firma_privada = generar_firmas_y_csr(usuario)
     # De momento dejamos aquí el CA para que se creen las claves pero habría que cambiarlo
-    ca = CA_root.CA_root()
+    ca= CA_root.singleton()
     ok, cert_usuario_pem = ca.emitir_certificado(csr_pem)
 
     if not ok:

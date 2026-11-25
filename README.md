@@ -14,11 +14,11 @@
 
 
 # TO-DOS
-0. CAMBIAR CODIGO PARA QUE USERS TAMBIEN TENGAN EN SU DIRECTORIO LA CLAVE PUBLICA DE SU CERTIFICADO
-1. Implementar más CAs además del CA_root
-2. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario
-3. Mirar como users pueden actualizar su interfaz del mensaje al recibir uno o enviar el suyo si tienen que usar la privada y tal
-4. MIRAR COMO HACER MEJORES LOGS
+
+1. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario
+2. MIRAR COMO HACER MEJORES LOGS
+3. Implementar más CAs además del CA_root
+4. Mirar como users pueden actualizar su interfaz del mensaje al recibir uno o enviar el suyo si tienen que usar la privada y tal
 5. Hacer tests
 
 

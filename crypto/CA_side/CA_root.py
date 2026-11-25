@@ -14,13 +14,22 @@ CA_PRIV_PATH = CA_PATH_DIR/ 'CA_root_priv.pem'
 CA_PUB_PATH = CA_PATH_DIR / 'CA_root_pub.pem'
 
 class CA_root:
+    _instance = None
     def __init__(self):
+
         self.firma_publica = None
         self.nombre = "Root CA"
 
     # Cuando se crea la instancia es cuando se crea su certificado si no existe aún
         if not CA_PRIV_PATH.exists():
             self.generar_mi_certificado()
+
+    @classmethod
+    def singleton(cls):
+        if cls._instance is None:
+            cls._instance = cls()
+
+        return cls._instance
     
 
     def generar_mi_certificado(self):

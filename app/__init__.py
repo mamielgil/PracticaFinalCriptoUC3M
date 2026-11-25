@@ -12,7 +12,6 @@ app.config.from_object(Config)
 BASE_DIR = Path(app.root_path)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
-
 login = LoginManager(app)
 #Te redirige a login si no hay sesión iniciada
 login.login_view = 'login'
