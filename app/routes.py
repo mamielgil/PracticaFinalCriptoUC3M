@@ -88,13 +88,13 @@ def chat(usuario_destino):
         ok_envio, mensaje_envio = gestionar_mensajes.enviar_mensajes(current_user, usuario_destino,form.mensaje_enviar.data)
         if ok_envio:
             flash(mensaje_envio, "success")
-            return redirect(url_for("chat", usuario_destino=usuario_destino))
+            return redirect(url_for("chat", usuario_destino=usuario_destino, enviado=1))
         else:
             flash(mensaje_envio, "error")
 
     elif request.method == 'GET' and not request.args.get("enviado"):
         flash(mensaje, "success")
-        
+
     return render_template('chats.html', title= 'Chat con: ' + str(usuario_destino), form=form, chats=chats, usuario_destino=usuario_destino)
 
 @app.route('/chat/<usuario_destino>/mensajes')
