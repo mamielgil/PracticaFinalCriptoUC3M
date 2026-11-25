@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidSignature, InvalidTag, UnsupportedAlgorithm
 from cryptography import x509
 from cryptography.x509.oid import NameOID
-from app import db, BASE_DIR
+from app import db, BASE_DIR, logger
 from app.models import Usuario, Mensaje
 from crypto.CA_side.CA_root import CA_root
 
@@ -70,6 +70,7 @@ def preparar_aesgcm(current_user, otro_usuario):
     try:
         secreto = calcular_secreto_compartido(clave_priv, clave_pub)
     except (ValueError, TypeError):
+        logger.warning("Falló el acuerdo de clave ECDH con ECDH(SECP256R1) con clave de 256 bits")
         return None
 
     return AESGCM(derivar_clave_aes(secreto))
@@ -89,6 +90,7 @@ def descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat):
                 bytes(mensaje.nonce), bytes(mensaje.ciphertext), aad
             ).decode("utf-8")
         except (InvalidTag, UnicodeDecodeError, ValueError, TypeError):
+            logger.warning("Fallo de integridad en el mensaje cifrado con AESGCM (256 bits)")
             # Un mensaje corrupto no bloquea toda la conversación
             texto = TEXTO_NO_DISPONIBLE
         resultado.append({"propio": propio, "texto": texto})
@@ -108,6 +110,7 @@ def obtener_privada(current_user):
         priv_bytes = ruta_priv_cliente.read_bytes()
         return (True, serialization.load_pem_private_key(priv_bytes, password=None))
     except (OSError, ValueError, TypeError, UnsupportedAlgorithm):
+        logger.warning("Carga de clave privada con ECDH(SECP256R1) con clave 256 bits no se pudo realizar")
         return (False, None)
 
 
@@ -118,11 +121,13 @@ def verificar_y_cargar_dh_publica(username):
     resultado = db.session.execute(query).first()
 
     if not resultado:
+        logger.warning("Verificación de clave pública DH con algoritmo ECDSA(SECP256R1) + SHA3_256 no se pudo realizar")
         return None
 
     dh_pub_bytes, dh_firma_bytes, certificado_bytes = resultado
 
     if not dh_pub_bytes or not dh_firma_bytes or not certificado_bytes:
+        logger.warning("La verificación del certificado X.509 para DH, para DH se usaron algoritmo ECDSA(SECP256R1) + SHA3_256 con clave 256 bits no se pudo realizar")
         return None
 
     dh_pub_bytes = a_bytes_pem(dh_pub_bytes)
@@ -133,6 +138,7 @@ def verificar_y_cargar_dh_publica(username):
     ca= CA_root.singleton()
     es_valido, _ = ca.verificar_certificado(certificado_bytes)
     if not es_valido:
+        logger.warning("El certificado no pertenece a ninguna CA de confianza")
         return None
 
     try:
@@ -141,6 +147,7 @@ def verificar_y_cargar_dh_publica(username):
         # Verificar que el certificado realmente pertenece al usuario
         cn_attributes = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
         if not cn_attributes or cn_attributes[0].value != username:
+            logger.warning("La identidad del certificado X.509 no corresponde a la del usuario")
             return None
         
         certificado_pub = cert.public_key()
@@ -148,12 +155,15 @@ def verificar_y_cargar_dh_publica(username):
         # Se verifica clave Diffie-Hellman pública que fue firmada por la firma_privada del user.
         # Para ello se coge la clave pública asociada al certificado del user y se utiliza para deshacer la firma y comprobar si coincide con la clave dh
         certificado_pub.verify(dh_firma_bytes, dh_pub_bytes, ec.ECDSA(hashes.SHA3_256()))
+        logger.info("Verificación firma clave DH fue correcta, se usó ECDSA(SECP256R1) + SHA3_256 con clave de 256 bits")
         return serialization.load_pem_public_key(dh_pub_bytes)
     except (InvalidSignature, ValueError, TypeError, UnsupportedAlgorithm):
+        logger.warning("La verificación de la firma DH fue incorrecta(firma inválida), se usó ECDSA(SECP256R1) con SHA3_256 con clave de 256 bits")
         return None
 
 
 def derivar_clave_aes(dh_shared_key):
+    logger.info("Derivando clave simétrica AES-GCM a partir del HKDF con SHA3_256")
     return HKDF(
         algorithm=hashes.SHA3_256(),
         length=32,
@@ -180,6 +190,7 @@ def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
 
     aesgcm = preparar_aesgcm(current_user, usuario_destino)
     if aesgcm is None:
+        logger.warning("Cifrado mensaje AEAD con algoritmo ECDH(SECP256R1) + HKDF-SHA3_256 con AES_GCM sufrió un error")
         return (False, MSG_ERROR_ENVIO)
 
     try:
@@ -199,13 +210,14 @@ def enviar_mensajes(current_user, usuario_destino, mensaje_a_enviar):
         db.session.commit()
     except IntegrityError:
             db.session.rollback()
+            logger.warning("Integridad de los mensajes no fue cumplida, AES_256_GCM con nonce 96 bits")
             return (False, MSG_ERROR)
     
     except (ValueError, TypeError, SQLAlchemyError):
         db.session.rollback()
         return (False, MSG_ERROR)
     
-
+    logger.info("Cifrado autenticado del mensaje con algoritmo AES_GCM_256 con clave de 256 bits, nonce de 96 bits")
     return (True, MSG_OK_ENVIO)
 
 def siguiente_contador(id_origen, id_destino):

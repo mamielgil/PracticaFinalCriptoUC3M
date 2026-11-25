@@ -12,11 +12,9 @@
 
    Cifrado mensajes: ECDH P-256, HKDF-SHA256 y AESGCM
 
-
 # TO-DOS
 
 1. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario
-2. MIRAR COMO HACER MEJORES LOGS
 3. Implementar más CAs además del CA_root
 4. Mirar como users pueden actualizar su interfaz del mensaje al recibir uno o enviar el suyo si tienen que usar la privada y tal
 5. Hacer tests
@@ -27,4 +25,3 @@
 1. Mirar como hacer que un usuario lea mensajes de un user que no tiene añadido
 2. Meter borrado de contactos
 3. Mejorar styling envio mensajes
-

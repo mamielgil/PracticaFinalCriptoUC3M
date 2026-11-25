@@ -1,5 +1,5 @@
 ''' Este módulo es el encargado de realizar el registro y autenticación de los usuarios'''
-from app import db, BASE_DIR
+from app import db, BASE_DIR, logger
 from app.models import Usuario
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
@@ -86,16 +86,22 @@ def crear_usuario(usuario,password):
     salt = os.urandom(16)
     kdf = calcular_PBKDF(salt)
     password_hash = kdf.derive(password.encode("utf-8"))
+    logger.info("Calculo de KDF con algoritmo: PBKDF2-HMAC-SHA3-256, length = 32, Iteraciones 600000")
 
     csr_pem, firma_privada = generar_firmas_y_csr(usuario)
+    logger.info("Generación claves de firma con curva SECP256R1, firma de la clave pública(CSR) con SHA_256, utilizando la privada.")
+    logger.info("Emisión de petición CSR para emisión de certificado por parte de CA")
     # De momento dejamos aquí el CA para que se creen las claves pero habría que cambiarlo
     ca= CA_root.singleton()
     ok, cert_usuario_pem = ca.emitir_certificado(csr_pem)
+    
 
     if not ok:
+        logger.warning("No se pudo realizar la emisión del certificado X.509 con el algoritmo ECDSA(SECP256R1) + SHA-256")
         return (False, "Error al emitir el certificado")
 
     # Aunque se escriba en la bbdd, simulamos que el user se mantiene una copia de su certificado en la bbdd
+    logger.info("La CA validó el CSR enviado y emitió el certificado")
     cert_path = CLIENT_BASE_PATH / str(usuario) / "certificado.pem"
     cert_path.write_bytes(cert_usuario_pem)
 
@@ -109,6 +115,7 @@ def crear_usuario(usuario,password):
         dh_publica= dh_pub_bytes,
         dh_firma = dh_firma_pub
         )
+    logger.info("Creación de par de claves para cifrado y descifrado de mensajes con curva SECP256R1 y firma de SHA3_256 de clave pública DH con firma privada del usuario ")
     try:
         db.session.add(nuevo_user)
         db.session.commit()
@@ -123,8 +130,10 @@ def comprobar_usuario(query_user, password):
     kdf = calcular_PBKDF(salt)
     try:
         kdf.verify(password.encode("utf-8"), hash_guardado)
+        logger.info("Verificación de la contraseña con el algoritmo PBKDF2-HMAC-SHA3_256, length = 32 y con 600000 iteraciones")
         return True
     except InvalidKey:
+        logger.warning("La verificación con el algoritmo PBKFD2-HMAC-SHA3_256, length = 32 y  con 600000 iteraciones fue insatisfactoria/incorrecta")
         return False
 
 def gestionar_registro(usuario, password):
@@ -163,10 +172,12 @@ def gestionar_login(usuario, password):
         # Usamos un salt falso para que si la contraseña es incorrecta tarde el mismo tiempo
         kdf = calcular_PBKDF(SALT_FALSO)
         kdf.derive(password.encode("utf-8"))
+        logger.warning("Utilización de salt falso con algoritmo PBKDF2-HMAC-SHA3_256 con length= 32 tras contraseña incorrecta por parte del user")
         return (False, MSG_LOGIN_ERROR, None)
 
     # Podemos proceder a crear el usuario 
     if not comprobar_usuario(user, password):
         return (False, MSG_LOGIN_ERROR, None)
 
+    logger.info("Login correcto con algoritmo  PBKDF2-HMAC-SHA3_256, length=32 y 600000 iteraciones")
     return (True, "Sesión iniciada", user)
