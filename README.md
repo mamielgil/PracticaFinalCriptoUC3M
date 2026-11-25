@@ -36,4 +36,4 @@
 # Uso IA
 
 Se ha utilizado la IA para entender como elaborar certificados X509 en Python.
-Además se ha utilizado para modificar le CSS de los .html para que se vean más bonitos
+Además se ha utilizado para modificar el CSS de los .html para que se vean más bonitos
