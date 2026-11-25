@@ -32,7 +32,6 @@
 
 1. Mirar como hacer que un usuario lea mensajes de un user que no tiene añadido
 2. Meter borrado de contactos
-3. Mejorar styling envio mensajes
 
 # Uso IA
 
