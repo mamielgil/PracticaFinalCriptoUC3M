@@ -28,7 +28,9 @@
 1. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario -> cambiar al escribir la 
 clave privada en vez de poner NOEncryption() cambiarlo a Encription(password_new.encode("utf-8)). Se puede pedir al
 principio y guardarla en una variable global y ya tenerla todo el rato accesible(PEDIR UN PIN). Mirar si es necesario
-almacenar o solamente con el serialize da error y no es necesario guardarla.
+almacenar o solamente con el serialize da error y no es necesario guardarla. Utilizar un TTL para la caducidad de la contra
+Flags de admin_required y user_required
+
 2. Hacer tests
 
 
