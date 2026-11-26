@@ -5,13 +5,17 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 import os
 from cryptography.exceptions import InvalidKey
-from crypto.server_side.validators import validar_password, MAX_PASSWORD
+from crypto.server_side.validators import validar_password, MAX_PASSWORD, validar_pin
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509.oid import NameOID
 from cryptography import x509
 from crypto.CA_side.SubCA import SubCA
+
+# {username: {"firma": clave_privada_firma, "dh": clave_privada_dh}}
+CLAVES_PRIV_DESCIFRADAS = {}
 
 MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
@@ -26,7 +30,7 @@ def calcular_PBKDF(salt):
     )
     return kdf
 
-def generar_firmas_y_csr(nombre_usuario):
+def generar_firmas_y_csr(nombre_usuario, pin):
     # Generamos la clave privada del usuario
     clave_privada_user = ec.generate_private_key(ec.SECP256R1())
 
@@ -36,7 +40,7 @@ def generar_firmas_y_csr(nombre_usuario):
     pem_bytes = clave_privada_user.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption()
+        encryption_algorithm=serialization.BestAvailableEncryption(str(pin).encode("utf-8"))
     )
     # Guardamos la privada en la carpeta del user
     ruta_privada = user_dir / "sign_private_key.pem"
@@ -59,7 +63,7 @@ def generar_firmas_y_csr(nombre_usuario):
 
 
 
-def generar_claves_dh(username, firma_privada):
+def generar_claves_dh(username, firma_privada, pin):
     clave_privada = ec.generate_private_key(ec.SECP256R1())
     # Asumimos que el usuario la va a guardar en su directorio de forma segura
     user_dir = CLIENT_BASE_PATH / str(username)
@@ -67,7 +71,7 @@ def generar_claves_dh(username, firma_privada):
     pem_bytes = clave_privada.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8, # Usamos este estándar para almacenar la clave en un archivo en dicho directorio
-        encryption_algorithm=serialization.NoEncryption()
+        encryption_algorithm=serialization.BestAvailableEncryption(pin.encode("utf-8"))
     )
     # Obtenemos el directorio y guardamos la privada en dicho archivo
     key_file = user_dir / "dh_private_key.pem"
@@ -82,13 +86,13 @@ def generar_claves_dh(username, firma_privada):
     firma_pub = firma_privada.sign(pub_bytes, ec.ECDSA(hashes.SHA3_256()))
     return pub_bytes, firma_pub
 
-def crear_usuario(usuario,password):
+def crear_usuario(usuario, password, pin):
     salt = os.urandom(16)
     kdf = calcular_PBKDF(salt)
     password_hash = kdf.derive(password.encode("utf-8"))
     logger.info("Calculo de KDF con algoritmo: PBKDF2-HMAC-SHA3-256, length = 32, Iteraciones 600000")
 
-    csr_pem, firma_privada = generar_firmas_y_csr(usuario)
+    csr_pem, firma_privada = generar_firmas_y_csr(usuario, pin)
     logger.info("Generación claves de firma con curva SECP256R1, firma de la clave pública(CSR) con SHA_256, utilizando la privada.")
     logger.info("Emisión de petición CSR para emisión de certificado por parte de CA")
 
@@ -106,7 +110,7 @@ def crear_usuario(usuario,password):
     cert_path = CLIENT_BASE_PATH / str(usuario) / "certificado.pem"
     cert_path.write_bytes(cert_usuario_pem)
 
-    dh_pub_bytes, dh_firma_pub = generar_claves_dh(usuario, firma_privada)
+    dh_pub_bytes, dh_firma_pub = generar_claves_dh(usuario, firma_privada, pin)
     # Una vez que tenemos el salt y el hash de la clave, podemos crear el nuevo usuario en la bbdd
     nuevo_user = Usuario(
         username=usuario,
@@ -137,7 +141,7 @@ def comprobar_usuario(query_user, password):
         logger.warning("La verificación con el algoritmo PBKFD2-HMAC-SHA3_256, length = 32 y  con 600000 iteraciones fue insatisfactoria/incorrecta")
         return False
 
-def gestionar_registro(usuario, password):
+def gestionar_registro(usuario, password,pin):
 
     usuario = usuario.strip()
 
@@ -147,7 +151,6 @@ def gestionar_registro(usuario, password):
     ok, errores = validar_password(password)
     if not ok:
         return (False, "La contraseña debe " + ", ".join(errores))
-
     #Esta función comprueba si el usuario ya existe y sino se crea
     query = sa.select(Usuario.id).where(Usuario.username==usuario)
     existe = db.session.scalar(query)
@@ -155,13 +158,18 @@ def gestionar_registro(usuario, password):
     if existe is not None:
         return (False, "Ese nombre de usuario ya existe")
 
-    # En este caso, podemos proceder a crear el usuario porque no existe
-    return crear_usuario(usuario, password)
+    # Por último, tenemos que comprobar la validez del PIN introducido
+    ok,errores = validar_pin(pin)
+    if not ok:
+        return (False, "El PIN debe" + ",".join(errores))
 
-def gestionar_login(usuario, password):
+    # En este caso, podemos proceder a crear el usuario porque no existe
+    return crear_usuario(usuario, password, pin)
+
+def gestionar_login(usuario, password, pin):
     usuario = usuario.strip()
     # Esta función verifica las credenciales en la pantalla de login
-    if not usuario or not password or len(password) > MAX_PASSWORD:
+    if not usuario or not password or len(password) > MAX_PASSWORD or not validar_pin(pin)[0]:
         return (False, MSG_LOGIN_ERROR, None)
 
     # Primer buscamos si el usuario existe
@@ -180,5 +188,31 @@ def gestionar_login(usuario, password):
     if not comprobar_usuario(user, password):
         return (False, MSG_LOGIN_ERROR, None)
 
+    claves = cargar_privadas_usuario(user.username, pin)
+    if claves is None:
+        return (False, MSG_LOGIN_ERROR, None)
+
+    CLAVES_PRIV_DESCIFRADAS[user.username] = claves
+
+
     logger.info("Login correcto con algoritmo  PBKDF2-HMAC-SHA3_256, length=32 y 600000 iteraciones")
     return (True, "Sesión iniciada", user)
+
+def cargar_privadas_usuario(username, pin):
+    user_dir = CLIENT_BASE_PATH / username
+    try:
+        firma = serialization.load_pem_private_key(
+            (user_dir / "sign_private_key.pem").read_bytes(), password= pin.encode("utf-8"))
+
+        dh = serialization.load_pem_private_key(
+            (user_dir / "dh_private_key.pem").read_bytes(), password=pin.encode("utf8"))
+
+    except (OSError,ValueError, TypeError, UnsupportedAlgorithm):
+        logger.warning("No se pudieron obtener las claves privadas")
+        return None
+
+    return {"firma": firma, "dh": dh}
+
+
+def cerrar_sesion(username):
+    CLAVES_PRIV_DESCIFRADAS.pop(username, None)

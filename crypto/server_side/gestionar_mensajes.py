@@ -1,6 +1,5 @@
 '''Este módulo se encarga de obtener los mensajes de un chat con un usuario y también el proceso de envío de mensajes'''
 import os
-from pathlib import Path
 import sqlalchemy as sa
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from cryptography.hazmat.primitives import hashes, serialization
@@ -13,6 +12,7 @@ from cryptography.x509.oid import NameOID
 from app import db, BASE_DIR, logger
 from app.models import Usuario, Mensaje
 from crypto.CA_side.CA_root import CA_root
+from crypto.server_side.gestionar_users import CLAVES_PRIV_DESCIFRADAS
 
 MSG_ERROR = "Hubo un error"
 MSG_ERROR_ENVIO = "Hubo un error durante el envío"
@@ -99,19 +99,12 @@ def descifrar_mensajes(mensajes_cifrados, current_user, usuario_chat):
 
 
 def obtener_privada(current_user):
-    # Simulamos que el usuario la obtiene de su carpeta personal
-    usuario = current_user.username
-
-    if not (3 <= len(usuario) <= 32 and '.' not in usuario and '/' not in usuario and '\\' not in usuario):
+    # Obtenemos la privada descifrada del buffer interno
+    claves = CLAVES_PRIV_DESCIFRADAS.get(current_user.username)
+    if claves is None:
+        logger.warning("No hay clave privada DH descifrada en memoria para este usuario")
         return (False, None)
-
-    ruta_priv_cliente = CLIENTE_DIR / usuario / "dh_private_key.pem"
-    try:
-        priv_bytes = ruta_priv_cliente.read_bytes()
-        return (True, serialization.load_pem_private_key(priv_bytes, password=None))
-    except (OSError, ValueError, TypeError, UnsupportedAlgorithm):
-        logger.warning("Carga de clave privada con ECDH(SECP256R1) con clave 256 bits no se pudo realizar")
-        return (False, None)
+    return (True, claves["dh"])
 
 
 def verificar_y_cargar_dh_publica(username):

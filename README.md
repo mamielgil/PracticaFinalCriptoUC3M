@@ -17,6 +17,8 @@
 
 - **Firma digital e intercambio de claves (`ECDH` + `ECDSA`):** cada usuario genera pares de claves sobre `SECP256R1` (256 bits). La clave pública Diffie-Hellman (`ECDH`) se firma con la clave privada de firma del usuario mediante `ECDSA` con `SHA3-256`, y el receptor verifica el certificado X.509, el `CN` y dicha firma antes de calcular el secreto compartido `ECDH`.
 
+Las **claves privadas** tanto del usuario como de las CAs se cifran a partir de un PIN indicado por el usuario tras registrarse. El PIN no hace falta guardarlo en la bbdd porque al hacer serialize, si está mal, ya da error.
+
 - **Derivación de clave simétrica:** `HKDF-SHA3-256` sobre el secreto compartido `ECDH` para derivar una clave simétrica de 32 bytes (256 bits).
 
 - **Cifrado, integridad y autenticidad de mensajes:** `AES-256-GCM` (clave de 256 bits y *nonce* aleatorio de 12 bytes / 96 bits por mensaje con `os.urandom`), incorporando datos asociados autenticados (`AAD`) con `id_user_origen`, `id_user_destino` y `contador` secuencial único por conversación. Si falla la verificación AEAD (`InvalidTag`) o la firma, el mensaje se rechaza y no se muestra como válido.
@@ -25,19 +27,7 @@
 
 # TO-DOS
 
-1. Proteger claves privadas de forma segura -> cifrandolas con contraseña del usuario -> cambiar al escribir la 
-clave privada en vez de poner NOEncryption() cambiarlo a Encription(password_new.encode("utf-8)). Se puede pedir al
-principio y guardarla en una variable global y ya tenerla todo el rato accesible(PEDIR UN PIN). Mirar si es necesario
-almacenar o solamente con el serialize da error y no es necesario guardarla. Utilizar un TTL para la caducidad de la contra
-Flags de admin_required y user_required
-
-2. Hacer tests
-
-
-# Opcionales
-
-1. Mirar como hacer que un usuario lea mensajes de un user que no tiene añadido
-2. Meter borrado de contactos
+1. Hacer tests
 
 # Uso IA
 

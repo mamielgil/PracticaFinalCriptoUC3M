@@ -18,7 +18,7 @@ def register():
     form = RegisterForm()
     
     if form.validate_on_submit():
-        ok, mensaje = gestionar_users.gestionar_registro(form.username.data, form.password.data)
+        ok, mensaje = gestionar_users.gestionar_registro(form.username.data, form.password.data, form.pin.data)
         if ok:
             flash(mensaje.format(
                 form.username.data), "success")
@@ -32,7 +32,7 @@ def login():
         return redirect(url_for('index'))
     form = LoginForm()
     if form.validate_on_submit():
-        ok, mensaje, user = gestionar_users.gestionar_login(form.username.data, form.password.data)
+        ok, mensaje, user = gestionar_users.gestionar_login(form.username.data, form.password.data, form.pin.data)
         if ok:
             login_user(user)   
             next_page = request.args.get('next')

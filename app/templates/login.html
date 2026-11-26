@@ -19,6 +19,16 @@
             <span class="error-text">[{{ error }}]</span>
             {% endfor %}
         </div>
+
+        <div class="form-group">
+            {{ form.pin.label }}
+            {{ form.pin(size=5) }}
+            {% for error in form.pin.errors %}
+            <span class="error-text">[{{ error }}]</span>
+            {% endfor %}
+        </div>
+
+
         <p>{{ form.submit() }}</p>
     </form>
 {% endblock %}

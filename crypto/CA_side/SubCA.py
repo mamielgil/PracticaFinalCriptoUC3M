@@ -7,6 +7,12 @@ from app import db
 from app.models import CA, Usuario
 from crypto.CA_side.CA_root import CA_root, SUBCA_BASE_DIR, NOMBRES_SUBCA
 
+CLAVES_CIFRADO_SUBCA = {
+    "SubCA 1": "2811",
+    "SubCA 2": "2911",
+}
+
+
 # Clase para SubCas que hereda de la root CA
 class SubCA(CA_root):
     _instancias = []
@@ -17,6 +23,7 @@ class SubCA(CA_root):
         carpeta = nombre.replace(" ", "_")
         self.priv_path = SUBCA_BASE_DIR / carpeta / f"{carpeta}_priv.pem"
         self.pub_path = SUBCA_BASE_DIR / carpeta / f"{carpeta}_pub.pem"
+        self.pin = CLAVES_CIFRADO_SUBCA[nombre]
 
         if not self.priv_path.exists():
             self.generar_mi_certificado()
@@ -44,8 +51,7 @@ class SubCA(CA_root):
         self.priv_path.write_bytes(clave_privada.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption()))
-
+            encryption_algorithm=serialization.BestAvailableEncryption(self.pin.encode("utf-8"))))
     @classmethod
     def singleton(cls):
         # Permite alternar entre las distintas SubCAs para que el usuario 0 sea firmado por la SubCA1 luego por la 2

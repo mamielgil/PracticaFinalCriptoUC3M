@@ -15,6 +15,8 @@ CA_PUB_PATH = CA_PATH_DIR / 'CA_root_pub.pem'
 SUBCA_BASE_DIR = BASE_DIR / 'CA_data'/'SubCAs'
 NOMBRES_SUBCA = ["SubCA 1", "SubCA 2"]
 
+CLAVE_PIN_ROOT = "2711"
+
 class CA_root:
     _instance = None
     def __init__(self):
@@ -23,6 +25,7 @@ class CA_root:
         self.nombre = "Root CA"
         self.priv_path = CA_PRIV_PATH
         self.pub_path = CA_PUB_PATH
+        self.pin = CLAVE_PIN_ROOT
 
     # Cuando se crea la instancia es cuando se crea su certificado si no existe aún
         if not self.priv_path.exists():
@@ -84,7 +87,7 @@ class CA_root:
         clave_privada_CA_bytes = clave_privada_CA.private_bytes(
                 encoding=serialization.Encoding.PEM,
                 format=serialization.PrivateFormat.PKCS8,
-                encryption_algorithm=serialization.NoEncryption()
+                encryption_algorithm=serialization.BestAvailableEncryption(self.pin.encode("utf-8"))
             )
         CA_PRIV_PATH.write_bytes(clave_privada_CA_bytes)
 
@@ -107,7 +110,7 @@ class CA_root:
 
     def obtener_privada_CA(self):
         clave_privada_bytes = self.priv_path.read_bytes()
-        return serialization.load_pem_private_key(clave_privada_bytes, password=None)
+        return serialization.load_pem_private_key(clave_privada_bytes, password=self.pin.encode("utf-8"))
         
     def obtener_certificado_CA(self):
         # Obtenemos el certificado pública de la CA desde la BBDD
