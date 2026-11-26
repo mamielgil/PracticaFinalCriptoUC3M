@@ -1,6 +1,5 @@
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import serialization,hashes
-from pathlib import Path
 from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
 from cryptography import x509
 import datetime
