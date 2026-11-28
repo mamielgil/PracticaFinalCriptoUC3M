@@ -17,7 +17,7 @@ from crypto.CA_side.SubCA import SubCA
 # {username: {"firma": clave_privada_firma, "dh": clave_privada_dh}}
 CLAVES_PRIV_DESCIFRADAS = {}
 
-MSG_LOGIN_ERROR = "Nombre de usuario o contraseña incorrectos"
+MSG_LOGIN_ERROR = "Datos incorrectos"
 SALT_FALSO = os.urandom(16)   # para igualar tiempos si el usuario no existe
 CLIENT_BASE_PATH = BASE_DIR / 'client_data'
 
