@@ -38,8 +38,10 @@ def login():
             next_page = request.args.get('next')
             if not next_page or urlsplit(next_page).netloc != '':
                 next_page = url_for('elegir_contacto')   
-            flash(mensaje, "success")           
-            return redirect(next_page)
+            flash(mensaje, "success")
+        else:
+            flash(mensaje, "error")          
+        return redirect(next_page)
         
     return render_template('login.html', title='Iniciar sesión', form=form)
 

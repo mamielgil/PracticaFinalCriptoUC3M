@@ -6,3 +6,9 @@
 4. Ejecutar en la terminal flask db migrate
 5. Ejecutar flask db upgrade
 6. Ejecutar flask run
+
+# Consideraciones
+
+Para poder inicializar el programa de una forma más rápida, se decidió hardcodear en el código las claves PIN de las CAs.**Somos conscientes de que no es una buena práctica y que no se debe hacer así en despkiegue** Se realizó para simplificar el arranque del programa.
+
+Las pruebas se han realizado a través de la interfaz del programa y modificando los datos de forma manual en DB Browser SQLite. En consecuencia, no se ha adjuntado ningún script de ejecución de pruebas.
