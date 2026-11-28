@@ -127,7 +127,7 @@ def crear_usuario(usuario, password, pin):
     except IntegrityError:
         db.session.rollback()
         return (False, "Ese nombre de usuario ya existe")
-    return (True, "Usuario creado y certificado emitido por la SubCa + creación de par de claves con ECDH + PBKDF2HMAC")
+    return (True, f"Usuario creado y certificado emitido por: {ca.nombre} + creación de par de claves con ECDH + PBKDF2HMAC")
 
 def comprobar_usuario(query_user, password):
     salt = query_user.password_salt
