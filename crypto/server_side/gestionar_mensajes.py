@@ -20,7 +20,6 @@ MSG_VACIO = "El mensaje no puede estar vacío"
 MSG_OK_RECIBIR = "Se recuperaron mensajes descifrando con ECDH + AESGCM"
 MSG_OK_ENVIO = "Enviado mensaje cifrado con ECDH + AES-GCM"
 TEXTO_NO_DISPONIBLE = "[mensaje no disponible]"
-
 CLIENTE_DIR = BASE_DIR / 'client_data'
 
 def recibir_mensajes(current_user, usuario_chat):
@@ -49,7 +48,7 @@ def recibir_mensajes(current_user, usuario_chat):
 
 
 def construir_aad(id_origen, id_destino, contador) -> bytes:
-    # AAD simétrico: emisor y receptor lo reconstruyen igual a partir de la fila de la BD
+    # El  emisor y receptor lo reconstruyen igual a partir de la fila de la base de datos tras recibir un mensaje
     return f"{id_origen}->{id_destino}#{contador}".encode("utf-8")
 
 
