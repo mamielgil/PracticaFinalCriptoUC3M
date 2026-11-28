@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 import os
 from cryptography.exceptions import InvalidKey
-from crypto.server_side.validators import validar_password, MAX_PASSWORD, validar_pin
+from crypto.server_side.validators import validar_password, MAX_PASSWORD, validar_pin, validar_username, normalizar_username
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.exceptions import UnsupportedAlgorithm
@@ -143,10 +143,10 @@ def comprobar_usuario(query_user, password):
 
 def gestionar_registro(usuario, password,pin):
 
-    usuario = usuario.strip()
-
-    if not (3 <= len(usuario) <= 32 and '.' not in usuario and '/' not in usuario and '\\' not in usuario):
-        return (False, "El nombre de usuario debe tener entre 3 y 32 caracteres")
+    usuario = normalizar_username(usuario)
+    ok, errores = validar_username(usuario)
+    if not ok:
+        return (False, "El nombre de usuario debe" + ", ".join(errores))
     
     ok, errores = validar_password(password)
     if not ok:
@@ -161,13 +161,13 @@ def gestionar_registro(usuario, password,pin):
     # Por último, tenemos que comprobar la validez del PIN introducido
     ok,errores = validar_pin(pin)
     if not ok:
-        return (False, "El PIN debe" + ",".join(errores))
+        return (False, "El PIN debe" + ", ".join(errores))
 
     # En este caso, podemos proceder a crear el usuario porque no existe
     return crear_usuario(usuario, password, pin)
 
 def gestionar_login(usuario, password, pin):
-    usuario = usuario.strip()
+    
     # Esta función verifica las credenciales en la pantalla de login
     if not usuario or not password or len(password) > MAX_PASSWORD or not validar_pin(pin)[0]:
         return (False, MSG_LOGIN_ERROR, None)

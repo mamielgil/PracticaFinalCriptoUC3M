@@ -29,6 +29,7 @@ class Contacto(db.Model):
     id:so.Mapped[int]= so.mapped_column(primary_key=True)
     user_id_who_added:so.Mapped[int] = so.mapped_column(sa.Integer,sa.ForeignKey("usuario.id",ondelete="CASCADE"),nullable=False)
     user_id_was_added:so.Mapped[int]= so.mapped_column(sa.Integer, sa.ForeignKey("usuario.id", ondelete="CASCADE"), nullable=False)
+    __table_args__ = (sa.UniqueConstraint("user_id_who_added", "user_id_was_added"),)
 
 class Mensaje(db.Model):
     id:so.Mapped[int] = so.mapped_column(primary_key=True)

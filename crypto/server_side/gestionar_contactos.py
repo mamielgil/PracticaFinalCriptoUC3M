@@ -3,13 +3,15 @@ from app import db
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from app.models import Usuario, Contacto
+from crypto.server_side.validators import normalizar_username, validar_username
 
 def add_contacto(usuario_actual, usuario_add):
     ''' Esta función permite añadir un usuario a la tabla Contactos'''
 
-    nombre = usuario_add.strip()
-    if not (3 <= len(nombre) <= 32 and '.' not in nombre and '/' not in nombre and '\\' not in nombre):
-            return (False, "El nombre de usuario debe tener entre 3 y 32 caracteres")
+    nombre = normalizar_username(usuario_add)
+    ok, errores = validar_username(nombre)
+    if not ok:
+        return (False, "El nombre de usuaroi debe " + ", ".join(errores))
 
     # Primero hay que comprobar que el usuario no se intente añadir a sí mismo
     if nombre == usuario_actual.username:
