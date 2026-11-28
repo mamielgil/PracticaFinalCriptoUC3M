@@ -7,6 +7,8 @@ from app import db
 from app.models import CA, Usuario
 from crypto.CA_side.CA_root import CA_root, SUBCA_BASE_DIR, NOMBRES_SUBCA
 
+# Ponemos la clave hardcodeada aquí, no es buena práctica pero fue sugerido en 
+# clase para poder tener una inicialización automática
 CLAVES_CIFRADO_SUBCA = {
     "SubCA 1": "2811",
     "SubCA 2": "2911",

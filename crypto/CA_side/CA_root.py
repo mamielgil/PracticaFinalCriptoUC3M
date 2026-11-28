@@ -15,6 +15,8 @@ CA_PUB_PATH = CA_PATH_DIR / 'CA_root_pub.pem'
 SUBCA_BASE_DIR = BASE_DIR / 'CA_data'/'SubCAs'
 NOMBRES_SUBCA = ["SubCA 1", "SubCA 2"]
 
+# Ponemos la clave hardcodeada aquí, no es buena práctica pero fue sugerido en 
+# clase para poder tener una inicialización automática
 CLAVE_PIN_ROOT = "2711"
 
 class CA_root:
